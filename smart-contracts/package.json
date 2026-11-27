@@ -1,0 +1,19 @@
+{
+  "name": "portcullis-smart-contracts",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@layerzerolabs/lz-evm-protocol-v2": "^3.0.49",
+    "@layerzerolabs/lz-v2-utilities": "^3.0.61",
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.1.0",
+    "dotenv": "^16.4.7",
+    "hardhat": "^2.22.17",
+    "typescript": "^5.7.2"
+  }
+}

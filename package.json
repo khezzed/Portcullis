@@ -1,0 +1,25 @@
+{
+  "name": "portcullis",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "probe": "tsx scripts/probe_studionet.ts",
+    "verify:proof": "tsx scripts/verify_proof.ts",
+    "test:evm": "npm --prefix smart-contracts test",
+    "test:service": "npm --prefix service test",
+    "build:frontend": "npm --prefix frontend run build",
+    "dev:frontend": "npm --prefix frontend run dev"
+  },
+  "dependencies": {
+    "@layerzerolabs/lz-v2-utilities": "^3.0.61",
+    "dotenv": "^16.4.7",
+    "ethers": "^6.13.4",
+    "genlayer-js": "^2.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

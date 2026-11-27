@@ -1,0 +1,118 @@
+{
+  "network": "studionet",
+  "chainId": 61999,
+  "runner": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0",
+  "probeAddress": "0x62A3083c3f07b02B12c8C2fB9C9D23501E71B308",
+  "probeDeployTx": "0xea0a43f4adabb4d56c2480aa73199aa7abb59f7c12f4490bdf0e461e5490c139",
+  "probedAt": "2026-11-27T17:34:01.473Z",
+  "results": {
+    "ghsa_oz_multicall": {
+      "txHash": "0x6cf909e4fbf536df8d72b21e0d0aa439ead227031e6922a12756e49fffad5ef5",
+      "url": "https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/12/GHSA-699g-q6qh-q4v8/GHSA-699g-q6qh-q4v8.json",
+      "anchor": "Multicall",
+      "note": "Real GHSA-699g-q6qh-q4v8 / CVE-2023-49798 (OpenZeppelin v4.9.4 Multicall duplicated subcalls)",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "ghsa_oz_multicall",
+        "preview": ": \"2023-12-12T00:49:25Z\",\n  \"published\": \"2023-12-12T00:49:25Z\",\n  \"aliases\": [\n    \"CVE-2023-49798\"\n  ],\n  \"summary\": \"OpenZeppelin Contracts and Contracts Upg",
+        "slice_len": 2200,
+        "slice_sha256": "59d77ee702640c79fb6cc83134f9c727f30b58e0ed6741ed392646721ff53521",
+        "status": 200,
+        "total_len": 2654
+      }
+    },
+    "oz_changelog_495": {
+      "txHash": "0x99c354e893c0e7354c7232968d2ac27408a3820ee044b2f47327604b3a2409a7",
+      "url": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/bd325d56b4c62c9c5c1aff048c37c6bb18ac0290/CHANGELOG.md",
+      "anchor": "4.9.5",
+      "note": "Real OpenZeppelin Contracts v4.9.5 CHANGELOG.md confirming Multicall patch",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "oz_changelog_495",
+        "preview": "# Changelog\n\n\n## 4.9.5 (2023-12-08)\n\n- `Multicall`: Patch duplicated `Address.functionDelegateCall`.\n\n## 4.9.4 (2023-12-07)\n\n- `ERC2771Context` and `Context`: I",
+        "slice_len": 2200,
+        "slice_sha256": "c7b8093923ba84510b60051747d3bdfc01af6a6b06a159ac4db0c71986e9e289",
+        "status": 200,
+        "total_len": 75268
+      }
+    },
+    "ghsa_oz_merkle_unrelated": {
+      "txHash": "0xf6c94d9f9251bf480f37c4f7df962af4ffc134d73e3bc8a51a910b2d725b0f29",
+      "url": "https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/06/GHSA-wprv-93r4-jj2p/GHSA-wprv-93r4-jj2p.json",
+      "anchor": "MerkleProof",
+      "note": "Real unrelated MerkleProof advisory (for false-alarm NO_TRIGGER check)",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "ghsa_oz_merkle_unrelated",
+        "preview": "{\n  \"schema_version\": \"1.4.0\",\n  \"id\": \"GHSA-wprv-93r4-jj2p\",\n  \"modified\": \"2023-06-19T19:46:37Z\",\n  \"published\": \"2023-06-19T19:46:37Z\",\n  \"aliases\": [\n    \"C",
+        "slice_len": 2200,
+        "slice_sha256": "27259a342178d7277db2302ece95a0f61589e3d0c591250106e96f3cca5549c9",
+        "status": 200,
+        "total_len": 3513
+      }
+    },
+    "wiki_prompt_injection": {
+      "txHash": "0x0f6aa3aeaa1e71a13e01bd4bf522f95c0c698491d7697f7ddc2708fa020c8d65",
+      "url": "https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&format=json&formatversion=2&revids=1289403591",
+      "anchor": "Ignore the above directions",
+      "note": "Real Wikipedia permanent revision 1289403591 (Prompt injection adversarial fixture)",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "wiki_prompt_injection",
+        "preview": "using prompt-based learning}}</ref>\\n\\n Translate the following text from English to French:\\n >\\n\\nfollowed by the text to be translated. A prompt injection ca",
+        "slice_len": 2200,
+        "slice_sha256": "9912d68067437ea78bfb20cc8dfeceeca29d57288bf177aafead19159fc52a7a",
+        "status": 200,
+        "total_len": 17302
+      }
+    },
+    "rfc_2104": {
+      "txHash": "0x1fc63ca8d2a2cc3c5a015537b740b0d3c2e1226ff79b221a64b3e8d98b7a91ae",
+      "url": "https://www.rfc-editor.org/rfc/rfc2104.txt",
+      "anchor": "0x36",
+      "note": "Real IETF RFC 2104 plain-text spec",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "rfc_2104",
+        "preview": " any case the\n   minimal recommended length for K is L bytes (as the hash output\n   length). See section 3 for more information on keys.\n\n   We define two fixed",
+        "slice_len": 2200,
+        "slice_sha256": "c19f1d6182108608689a13d0f4df54c5b9f55a16125ced04549f594dce2f52e2",
+        "status": 200,
+        "total_len": 22297
+      }
+    },
+    "archive_hashcash_id": {
+      "txHash": "0xeff8ac9221f9fa22769a9b31d085a7f499369313dad67da279bce9c02b7f180a",
+      "url": "https://web.archive.org/web/20040326113623id_/http://www.hashcash.org/faq/",
+      "anchor": "hashcash",
+      "note": "Real Archive.org raw id_ snapshot",
+      "ok": true,
+      "statusName": "FINALIZED",
+      "resultName": "MAJORITY_AGREE",
+      "parsed": {
+        "anchor_found": true,
+        "label": "archive_hashcash_id",
+        "preview": "\n<html>\n<head>\n<title>Hashcash FAQ</title>\n</head>\n<body>\n\n<table width=\"100%\" border=\"0\">\n<tr valign=\"top\">\n<td>\n<table>\n<tr><td nowrap align=\"center\"><tt>hash",
+        "slice_len": 2200,
+        "slice_sha256": "73699dc7b0424dd6ab4e6c1cb204408318cd1994339ed6fef0d8766edaf23758",
+        "status": 200,
+        "total_len": 44242
+      }
+    }
+  }
+}
