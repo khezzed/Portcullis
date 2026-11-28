@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import {ILayerZeroEndpointV2, MessagingParams, MessagingFee} from "@layerzerolabs/lz-evm-protocol-v2/contracts/interfaces/ILayerZeroEndpointV2.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
@@ -77,6 +77,7 @@ contract EvmChainOutbox is Ownable, ReentrancyGuard {
         }));
 
         if (hubEid == localEid) {
+            require(msg.value == 0, "EvmChainOutbox: unexpected fee on local hub");
             address localHub = BridgeCodec.bytes32ToAddress(hubInboundInbox);
             ILocalHubInboundInbox(localHub).queueLocalMessage(message);
         } else {

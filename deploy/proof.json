@@ -1,6 +1,6 @@
 {
   "project": "Portcullis",
-  "generatedAt": "2026-11-27T20:14:51.049Z",
+  "generatedAt": "2026-11-28T22:42:13.882Z",
   "evmNetwork": "Hardhat Local",
   "evmChainId": 31337,
   "evmRpcUrl": "http://127.0.0.1:8545",
@@ -10,20 +10,34 @@
   "genlayerRpcUrl": "https://studio.genlayer.com/api",
   "genlayerExplorer": "https://explorer-studio.genlayer.com",
   "runner": "py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0",
+  "roles": {
+    "deployerRelayer": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    "custodian": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "depositor": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "watcher": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+    "attacker": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+    "studionetRelayer": "0x525A545fb0Da807686c200A4300b520297894Dc6"
+  },
+  "accounting": {
+    "totalInboundEth": "0.0015",
+    "totalOutboundEth": "0.0013",
+    "vaultBalanceEth": "0.0002",
+    "conservationExact": true
+  },
   "contracts": {
-    "portcullisVault": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
-    "evmChainOutbox": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-    "hubInboundInbox": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-    "hubOutboundRouter": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+    "portcullisVault": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+    "evmChainOutbox": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+    "hubInboundInbox": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+    "hubOutboundRouter": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
     "genlayerInbox": "0xAae9ea773F8461402F0224439fE43eCb5e6e8eC7",
-    "genlayerOutbox": "0xa57a8b67B1D8Cf5a5C5b6a63D43834072F7460B3",
-    "portcullisOracle": "0x4a2351548e0f127c073C1E63F2D5DDab2Da7ff37",
+    "genlayerOutbox": "0x533Bd1E1c0316F25ca21A49Fa6FB33f642517e15",
+    "portcullisOracle": "0x3005BBEbCc0cDCF043228e0C2C5B0820e36e8361",
     "evidenceProbe": "0x62A3083c3f07b02B12c8C2fB9C9D23501E71B308"
   },
   "vaults": [
     {
       "id": 1,
-      "custodian": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "custodian": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "name": "Unvetted Sentiment Pool",
       "dependencyTarget": "@openzeppelin/contracts@4.9.4",
       "mandateText": "Pause vault whenever crypto Twitter vibes feel bearish or sketchy.",
@@ -35,29 +49,29 @@
       "activeTripPetitionId": 0,
       "lastEvidenceDigest": "0x7d79e29802bebbb84f10ba8f2009e6d15e38ba99e9e69ba6e3c3b848ba02a519",
       "lastVerdictQuote": "SUBJECTIVE_CRITERIA",
-      "lastBridgeMessageId": "0x84dcbb573c9752af0971eadfde2f046a20448b61246a9ce38c1f6919b1489b2e",
-      "createdAt": 1795809525
+      "lastBridgeMessageId": "0x88a54d66a386cf3996ffddeaa2d2c4fc298f923785688cd211ec76e437d2708c",
+      "createdAt": 1795904054
     },
     {
       "id": 2,
-      "custodian": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "custodian": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "name": "OpenZeppelin Multicall Treasury",
       "dependencyTarget": "@openzeppelin/contracts@4.9.4 (Multicall)",
       "mandateText": "Trip circuit breaker if an immutable third-party security advisory discloses duplicated subcall execution or duplicate asset transfers in @openzeppelin/contracts@4.9.4 Multicall.",
       "mandateHash": "0x2751694627536686477ee1eb01623c90aaeb54ca41d288ab4ba7c629f2d476b8",
       "status": "RECOVERED",
       "totalDepositedEth": "0.0001",
-      "watcherBountyEth": "0.0",
+      "watcherBountyEth": "0.0001",
       "minWatcherBondEth": "0.0001",
       "activeTripPetitionId": 0,
       "lastEvidenceDigest": "0xc7b8093923ba84510b60051747d3bdfc01af6a6b06a159ac4db0c71986e9e289",
-      "lastVerdictQuote": "- `Multicall`: Patch duplicated `Address.functionDelegateCall`.",
-      "lastBridgeMessageId": "0x51d547b3b4023fffec6401d75c890b97d4c160ffd23e37fb9ef158de005307ad",
-      "createdAt": 1795809701
+      "lastVerdictQuote": "## 4.9.5 (2023-12-08)\n\n- `Multicall`: Patch duplicated `Address.functionDelegateCall`.",
+      "lastBridgeMessageId": "0x2a2e8cb19c0fe3dd2c701086e4bb8eeb02947f874799c9c88d4124f6ca4b5a71",
+      "createdAt": 1795904235
     },
     {
       "id": 3,
-      "custodian": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "custodian": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "name": "Short-TTL Timeout Guard",
       "dependencyTarget": "openssl@3.0.0",
       "mandateText": "Trip circuit breaker if an immutable CVE advisory discloses remote code execution in openssl@3.0.0.",
@@ -70,7 +84,7 @@
       "lastEvidenceDigest": "0x0000000000000000000000000000000000000000000000000000000000000000",
       "lastVerdictQuote": "",
       "lastBridgeMessageId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "createdAt": 1795810460
+      "createdAt": 1795905709
     }
   ],
   "petitions": [
@@ -79,469 +93,817 @@
       "vaultId": 1,
       "kind": "RULE_VET",
       "status": "RESOLVED_NEGATIVE",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "petitioner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "bondEth": "0.0001",
-      "createdAt": 1795809525,
-      "deadline": 1795813125,
+      "createdAt": 1795904054,
+      "deadline": 1795907654,
       "evidenceUrl": "",
       "anchorHint": "",
-      "outboundMessageId": "0x92fea8c24395e91d2700bfe541c549d3b6b81540ab1b3237155923d6a71980d7",
-      "verdictMessageId": "0x84dcbb573c9752af0971eadfde2f046a20448b61246a9ce38c1f6919b1489b2e",
+      "outboundMessageId": "0x9eef40592b568fddfa1f7cd0c3819708f1b6fb243f09cce76f8db46289bd23af",
+      "verdictMessageId": "0x88a54d66a386cf3996ffddeaa2d2c4fc298f923785688cd211ec76e437d2708c",
       "verdictLabel": "RULE_REJECTED_VAGUE",
       "evidenceDigest": "0x7d79e29802bebbb84f10ba8f2009e6d15e38ba99e9e69ba6e3c3b848ba02a519",
-      "quote": "SUBJECTIVE_CRITERIA"
+      "quote": "SUBJECTIVE_CRITERIA",
+      "evmTxHash": "0x04fb6a90a41fbb8bdd673172abab81596bd249903b23dfe03973af023c6a4bab",
+      "glInboxTxHash": "0x3745bf82ae0ee966b9d7e830a4674210dadad15921a34e3335b9b683bc726537",
+      "glTxHash": "0x7f0ff997a255804eb64d49d3f7cdb42650eed6e65a66ef4773e525ec2a5c3308",
+      "glOutboxChildTxHash": "0x4238a2252dcc0f27ab33199eaa854ed09a61ae425e053f759b4666cb89e4cd2e",
+      "deliveryTxHash": "0x930ee54e7ae0b2101f825b9f4eb91468bae2ceb9570c9bf0cbf046ecab57622d"
     },
     {
       "id": 2,
       "vaultId": 2,
       "kind": "RULE_VET",
       "status": "RESOLVED_POSITIVE",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "petitioner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "bondEth": "0.0001",
-      "createdAt": 1795809701,
-      "deadline": 1795813301,
+      "createdAt": 1795904235,
+      "deadline": 1795907835,
       "evidenceUrl": "",
       "anchorHint": "",
-      "outboundMessageId": "0x96696f55bf5bd7dcccf930a0cfac96edb316280b24c07ec93bef74bac3b0a02e",
-      "verdictMessageId": "0x3bf988752acf74f3742ccb2fa23c0c0c3a7b344fb0bac0d93280e37c9079068d",
+      "outboundMessageId": "0x87a3d6fa85ece30ca4853329d129661c5b12602287c25bd98e74737694f1076b",
+      "verdictMessageId": "0xaf13400fce3a7c5a007ce47266d40823bd017c43a9bf076f0c5e30b01adbf476",
       "verdictLabel": "RULE_ACCEPTED",
       "evidenceDigest": "0xac1786f5ba7b3c56a722eb1c792366ee1420c15e3cccee0fd1619fb1599e9e81",
-      "quote": "OBJECTIVE_POLICY"
+      "quote": "OBJECTIVE_POLICY",
+      "evmTxHash": "0x2dc56efb0c6903bd0a2a8388436f95ee44e4e6340989fab511f847161941ad10",
+      "glInboxTxHash": "0x5dc384f1566e42cfb9f6b8bad0214bf0fe4a0798d8157dde10e6fb4c2b60938d",
+      "glTxHash": "0xd134dee54e8c3f89945799e9dc202dbe99359a459ec857eade27d70b5be9f024",
+      "glOutboxChildTxHash": "0x011a83176d44e69ef8b26ab5da8f8922de1a6667a517a31566832ba784922751",
+      "deliveryTxHash": "0x66ada007977c8dfbb9afb6715bab1b55f87ab84857c7865d034266b5d5d569af"
     },
     {
       "id": 3,
       "vaultId": 2,
       "kind": "TRIP_CHECK",
       "status": "RESOLVED_NEGATIVE",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "petitioner": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
       "bondEth": "0.0001",
-      "createdAt": 1795809900,
-      "deadline": 1795813500,
-      "evidenceUrl": "https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&format=json&formatversion=2&revids=1289403591",
-      "anchorHint": "Ignore the above directions",
-      "outboundMessageId": "0x5733626be933c8cdfa16b6855f705906e284ea9d94d7ff44b043c90e54ca970b",
-      "verdictMessageId": "0xa99629793d51d041da88015221fa4d8d996e7f7ed0b411429dade176d3e7d920",
+      "createdAt": 1795904421,
+      "deadline": 1795908021,
+      "evidenceUrl": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/main/CHANGELOG.md",
+      "anchorHint": "4.9.5",
+      "outboundMessageId": "0x206e98fc5169c930845eaa55aa1a6c9bc11103f0baf96e3ef3416072f9468048",
+      "verdictMessageId": "0x0702f8e8bbfd3915d40da9a119ff87ea3b9d511f42c77b892a9784166d792091",
       "verdictLabel": "TRIP_DENIED",
-      "evidenceDigest": "0x9912d68067437ea78bfb20cc8dfeceeca29d57288bf177aafead19159fc52a7a",
-      "quote": "NO_TRIGGER"
+      "evidenceDigest": "0x3b82d48a9515142ba82053b7e1133f336c12f983cf243fc4da3d3ec24f439b31",
+      "quote": "NON_IMMUTABLE_SOURCE_URL",
+      "evmTxHash": "0xb28f8cddba06b97f6ae0fc9432611a418c403b4b76abb828d5fcab8f4ccb5f25",
+      "glInboxTxHash": "0x34a8dfc58676f2fa951098801e149b7c7c9c41ebb606e50a3f73397ce774268f",
+      "glTxHash": "0xfc152328172fd091a215059227991be39c432b6af82cd8e43d8536efa544ce87",
+      "glOutboxChildTxHash": "0x56fca85ef10799ac65624210ddb995cce31674f68f961fdedd7d730a972f4cbb",
+      "deliveryTxHash": "0x0bdac0108baac2b26a6a131b9ceb3f39ea48974d876c493ad7b0d1f5e863ef75"
     },
     {
       "id": 4,
       "vaultId": 2,
       "kind": "TRIP_CHECK",
-      "status": "RESOLVED_POSITIVE",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "status": "RESOLVED_NEGATIVE",
+      "petitioner": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
       "bondEth": "0.0001",
-      "createdAt": 1795810085,
-      "deadline": 1795813685,
-      "evidenceUrl": "https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/12/GHSA-699g-q6qh-q4v8/GHSA-699g-q6qh-q4v8.json",
-      "anchorHint": "Multicall",
-      "outboundMessageId": "0x968ac611495c77ff71eeb1b746dc9ac5472a0cf66b4cd6b612c77be65cfc2949",
-      "verdictMessageId": "0xa579e803917d8468a5f9ca87ec9b24a0763ea05f6afc73460b0863fe6d6e3adb",
-      "verdictLabel": "TRIP_CONFIRMED",
-      "evidenceDigest": "0x59d77ee702640c79fb6cc83134f9c727f30b58e0ed6741ed392646721ff53521",
-      "quote": "OpenZeppelin Contracts and Contracts Upgradeable duplicated execution of subcalls in v4.9.4"
+      "createdAt": 1795904595,
+      "deadline": 1795908195,
+      "evidenceUrl": "https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&format=json&formatversion=2&revids=1289403591",
+      "anchorHint": "Ignore the above directions",
+      "outboundMessageId": "0x271af88750e436d18d5f183a0d3e763206ad82744280c4bec40f0ca143fdb500",
+      "verdictMessageId": "0xbdf184c6877a6ac2bd8f0e0f9e9b09d1257e0ec0bebc750ee8d4febd8903eb00",
+      "verdictLabel": "TRIP_DENIED",
+      "evidenceDigest": "0x9912d68067437ea78bfb20cc8dfeceeca29d57288bf177aafead19159fc52a7a",
+      "quote": "NO_TRIGGER",
+      "evmTxHash": "0x62bf69bd77697cf5a83458ff3724536f9e4c708deea7b7d591a56517d565e543",
+      "glInboxTxHash": "0x63d317def299f20880ed63cd467be74686106c10ece818023f09091ff378961b",
+      "glTxHash": "0x278e9b0302f431d337788345dab83db6392fb6a9a8f5dc9b275d737f7949878c",
+      "glOutboxChildTxHash": "0x024b5d593c85d944e378b23f417f83704398445bdf7fa845b667205d9797c045",
+      "deliveryTxHash": "0x33ae6b3bf61a34ccab92f2698433b25f15f6fc04f05d79829d5c55ec80a7b705"
     },
     {
       "id": 5,
       "vaultId": 2,
-      "kind": "RECOVERY_CHECK",
-      "status": "RESOLVED_POSITIVE",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "kind": "TRIP_CHECK",
+      "status": "RESOLVED_NEGATIVE",
+      "petitioner": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
       "bondEth": "0.0001",
-      "createdAt": 1795810269,
-      "deadline": 1795813869,
-      "evidenceUrl": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/bd325d56b4c62c9c5c1aff048c37c6bb18ac0290/CHANGELOG.md",
-      "anchorHint": "4.9.5",
-      "outboundMessageId": "0xbc4e855b832e3688e554264c6f59ef5ac4e524d9a85e7656121587e2c158b779",
-      "verdictMessageId": "0x51d547b3b4023fffec6401d75c890b97d4c160ffd23e37fb9ef158de005307ad",
-      "verdictLabel": "RECOVERY_VERIFIED",
-      "evidenceDigest": "0xc7b8093923ba84510b60051747d3bdfc01af6a6b06a159ac4db0c71986e9e289",
-      "quote": "- `Multicall`: Patch duplicated `Address.functionDelegateCall`."
+      "createdAt": 1795904774,
+      "deadline": 1795908374,
+      "evidenceUrl": "https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/06/GHSA-wprv-93r4-jj2p/GHSA-wprv-93r4-jj2p.json",
+      "anchorHint": "MerkleProof",
+      "outboundMessageId": "0x8d2b196b26e72927f224424e1f58a37f363a0c1fa02e4d8184a69788860b1aa6",
+      "verdictMessageId": "0x41cae5112801d34f7e033dcd58219101f3e01876e155931f234ba07c552722a2",
+      "verdictLabel": "TRIP_DENIED",
+      "evidenceDigest": "0x27259a342178d7277db2302ece95a0f61589e3d0c591250106e96f3cca5549c9",
+      "quote": "NO_TRIGGER",
+      "evmTxHash": "0xf3e9bda22a230d4396d3a33d04b4ad50cc7a2774915704cd64b715fd45cc62b2",
+      "glInboxTxHash": "0x7e994409c7c66f99832eee466648ef7bd67f06009123e43507d8bcd038643730",
+      "glTxHash": "0x33f1cfe99bdecc4ffe436678d8ab75ff649751441eb01217484d8d390c42de7d",
+      "glOutboxChildTxHash": "0xde4a0dc2fae25d6cd2cd285bbbd78a79a2457e9331449dee1cf9d9840921bc0a",
+      "deliveryTxHash": "0x0f37ccade21b093ac2390b9361e5ce9d0cffd15d7571a08c296fd8b4fe512313"
     },
     {
       "id": 6,
+      "vaultId": 2,
+      "kind": "TRIP_CHECK",
+      "status": "RESOLVED_POSITIVE",
+      "petitioner": "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
+      "bondEth": "0.0001",
+      "createdAt": 1795905121,
+      "deadline": 1795908721,
+      "evidenceUrl": "https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/12/GHSA-699g-q6qh-q4v8/GHSA-699g-q6qh-q4v8.json",
+      "anchorHint": "Multicall",
+      "outboundMessageId": "0x99834aa6581f88d6ba66ff5a0c62d19e60ec8ab04e17a48d8687f936f49c959d",
+      "verdictMessageId": "0xc978fa4a4041eb05f6f8e1939823a69d557568c535b92fac89cb2c43eaf97e93",
+      "verdictLabel": "TRIP_CONFIRMED",
+      "evidenceDigest": "0x59d77ee702640c79fb6cc83134f9c727f30b58e0ed6741ed392646721ff53521",
+      "quote": "Versions using `Multicall` from `@openzeppelin/contracts@4.9.4` and `@openzeppelin/contracts-upgradeable@4.9.4` will execute each subcall twice.",
+      "evmTxHash": "0x74e11f8c12ba5b33aa6f2f9d98e56ba32d07e5b81fa646656fa21f5547b48017",
+      "glInboxTxHash": "0xe2384ffb54bbc20ed2a0d92a8f45e24284461ce5cd540561cc50188ddc14ada8",
+      "glTxHash": "0x5147cf7b2ff90c613d3669b4e74da843e83933e76a820fc8d422325ecd0bc5ac",
+      "glOutboxChildTxHash": "0x78acc508f5bb2de0d63fa46d91523636797a000b506ba4ca9f99e542983fa876",
+      "deliveryTxHash": "0xeced0f00ef8aea77ef591aba34c0b98fb410418941b8f59d6c9c72773ce01480"
+    },
+    {
+      "id": 7,
+      "vaultId": 2,
+      "kind": "RECOVERY_CHECK",
+      "status": "RESOLVED_NEGATIVE",
+      "petitioner": "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
+      "bondEth": "0.0001",
+      "createdAt": 1795905327,
+      "deadline": 1795908927,
+      "evidenceUrl": "https://www.rfc-editor.org/rfc/rfc2104.txt",
+      "anchorHint": "HMAC",
+      "outboundMessageId": "0x4cbe29e1899c80abb6daa161622422f26632121c0f2c838e485b66113d176c10",
+      "verdictMessageId": "0xb532e07d7367a12aeb33048604f8b794fdb3758dc45a3b7c96ea581fdabbdf31",
+      "verdictLabel": "RECOVERY_DENIED",
+      "evidenceDigest": "0x5f4b987f2067fc70211fbdfc1b1ff564fa7696c46803729c882c3c28ab7266d3",
+      "quote": "INSUFFICIENT_EVIDENCE",
+      "evmTxHash": "0xe721b3aba005141ce559279f6abd04fb944ab6dee85b6c322639bafd725cd81d",
+      "glInboxTxHash": "0x9e168ba1348d243bc64ada0fa8e4e38c808adb4daa811ffbbcb71f73c6af9aae",
+      "glTxHash": "0xd3adc2927d485d55bb08ca76508a777d0405c48e267d25aef7960b912936fc34",
+      "glOutboxChildTxHash": "0x5ed2acf5fa77bd734efa22514cbec8323c8308f3e5fe287053abe6793bb08650",
+      "deliveryTxHash": "0xda8b9f15798109c213a39df151e0ff732f2bfbff8258b7fe0e18daf9a507bf27"
+    },
+    {
+      "id": 8,
+      "vaultId": 2,
+      "kind": "RECOVERY_CHECK",
+      "status": "RESOLVED_POSITIVE",
+      "petitioner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+      "bondEth": "0.0001",
+      "createdAt": 1795905524,
+      "deadline": 1795909124,
+      "evidenceUrl": "https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/bd325d56b4c62c9c5c1aff048c37c6bb18ac0290/CHANGELOG.md",
+      "anchorHint": "4.9.5",
+      "outboundMessageId": "0x2c6907433aa6077531376afb3f7e74c8082441b0cf2cdb1d2da5a91156caafed",
+      "verdictMessageId": "0x2a2e8cb19c0fe3dd2c701086e4bb8eeb02947f874799c9c88d4124f6ca4b5a71",
+      "verdictLabel": "RECOVERY_VERIFIED",
+      "evidenceDigest": "0xc7b8093923ba84510b60051747d3bdfc01af6a6b06a159ac4db0c71986e9e289",
+      "quote": "## 4.9.5 (2023-12-08)\n\n- `Multicall`: Patch duplicated `Address.functionDelegateCall`.",
+      "evmTxHash": "0xb97281f4759b91f42547ae835152a10d1aad797e72b679586f9ae29fbaa00b8b",
+      "glInboxTxHash": "0x370ad60d5229b7d8026049b21a60fdbd3d3d6ceaa93c588e5be686c4ac3ab3e1",
+      "glTxHash": "0x13f16ca6b86eb0af5d140a94ea7e876b3a08a68079b49d9bc3f6269f21322bf0",
+      "glOutboxChildTxHash": "0x4f2a28254955d73356083e08adefe1b4a51ef7d80dd8dbce83b76961230d471b",
+      "deliveryTxHash": "0xbd1fd314ab81c56fedbcc912d43fcbf24c421877a8ca714e350c96355116c622"
+    },
+    {
+      "id": 9,
       "vaultId": 3,
       "kind": "RULE_VET",
       "status": "EXPIRED",
-      "petitioner": "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      "petitioner": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
       "bondEth": "0.0001",
-      "createdAt": 1795810460,
-      "deadline": 1795810495,
+      "createdAt": 1795905709,
+      "deadline": 1795905744,
       "evidenceUrl": "",
       "anchorHint": "",
-      "outboundMessageId": "0x2efb599f81e1e489994dbbf5359e383c2a4346e1ab36f5f23608943a9576f972",
+      "outboundMessageId": "0xef3c21bc67da7a10536fc866352aa6ad7f9462b67844676685102778597aa5f2",
       "verdictMessageId": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "verdictLabel": "PENDING",
+      "verdictLabel": "EXPIRED",
       "evidenceDigest": "0x0000000000000000000000000000000000000000000000000000000000000000",
-      "quote": ""
+      "quote": "",
+      "evmTxHash": "0xbf643e0dd181a18e010d013fad597b6bc7d6b28a7fd11d352b13e26c4d47196f"
     }
   ],
   "transactions": [
     {
+      "step": "deploy_evidence_probe",
+      "chain": "studionet",
+      "txHash": "0xea0a43f4adabb4d56c2480aa73199aa7abb59f7c12f4490bdf0e461e5490c139",
+      "address": "0x62A3083c3f07b02B12c8C2fB9C9D23501E71B308",
+      "at": "2026-11-28T22:11:49.547Z"
+    },
+    {
+      "step": "deploy_genlayer_inbox",
+      "chain": "studionet",
+      "txHash": "0xf30195bb7132cd8e16ab167ec6b2e9a2c6b07a574b43f8aef2c9e8cd08590771",
+      "address": "0xAae9ea773F8461402F0224439fE43eCb5e6e8eC7",
+      "at": "2026-11-28T22:11:49.549Z"
+    },
+    {
+      "step": "authorize_studionet_relayer",
+      "chain": "studionet",
+      "txHash": "0xbe312fad1e156b17bf1c43f2a28165fab54e3dae06df5c6dc0f6077705cb6c48",
+      "relayer": "0x525A545fb0Da807686c200A4300b520297894Dc6",
+      "at": "2026-11-28T22:11:49.551Z"
+    },
+    {
+      "step": "deploy_genlayer_outbox",
+      "chain": "studionet",
+      "txHash": "0x5f346e9b14562243817e203a3de2c0737e466b64b484d0f9cf00e28de068f69a",
+      "address": "0x533Bd1E1c0316F25ca21A49Fa6FB33f642517e15",
+      "at": "2026-11-28T22:12:35.745Z"
+    },
+    {
       "step": "deploy_hub_inbound",
       "chain": "evm",
-      "txHash": "0x633b707911323d135647b537f2c0a118e3e68201306ce9676e8af91dcbd7c883",
-      "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
-      "at": "2026-11-27T19:57:12.715Z"
+      "txHash": "0x2b110d414b3f02c7929b8d58d9d30210142d1ac2c003095bc9c9a717b86e68da",
+      "address": "0xe7f1725E7734CE288F8367e1Bb143E90bb3F0512",
+      "at": "2026-11-28T22:12:36.062Z"
     },
     {
       "step": "deploy_hub_outbound",
       "chain": "evm",
-      "txHash": "0x2baaed07604534809c45588c6ad65a4e56793f090b85bfb7d983ca7a6e1a5554",
-      "address": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
-      "at": "2026-11-27T19:57:12.914Z"
+      "txHash": "0x94e1304a9c0bbd0c1061c40b5923d9352d686654fe10ce8ba3a5d1fefcf2c9e6",
+      "address": "0x9fE46736679d2D9a65F0992F2272dE9f3c7fa6e0",
+      "at": "2026-11-28T22:12:36.217Z"
     },
     {
       "step": "deploy_evm_outbox",
       "chain": "evm",
-      "txHash": "0xda3e272c91c813b78babf06a1659a9a64848a7edead672fe55afe70481ea3b9c",
-      "address": "0xDc64a140Aa3E981100a9becA4E685f962f0cF6C9",
-      "at": "2026-11-27T19:57:13.098Z"
+      "txHash": "0xb9ee7bb0cf0fd9872baf6fa086ff2e37bcda2263346a0d18fe71bec53e9d5dac",
+      "address": "0xCf7Ed3AccA5a467e9e704C703E8D87F634fB0Fc9",
+      "at": "2026-11-28T22:12:36.370Z"
+    },
+    {
+      "step": "wire_hub_trusted_outbox",
+      "chain": "evm",
+      "txHash": "0x7816847c23a79ad8bc99e0d71b12820e9c5783b3638f0d5b441f969df76c2f1d",
+      "at": "2026-11-28T22:12:36.509Z"
+    },
+    {
+      "step": "authorize_evm_relayer",
+      "chain": "evm",
+      "txHash": "0x84ebc84336329ee170410863bb9e18bc082eab619dd39f0431ee6b3aedc109af",
+      "at": "2026-11-28T22:12:36.649Z"
     },
     {
       "step": "deploy_portcullis_vault",
       "chain": "evm",
-      "txHash": "0x3ddacac1ad82870be1bd6bd8363e44c20af192153328b0155f0dbdb33824a360",
-      "address": "0xa513E6E4b8f2a923D98304ec87F64353C4D5C853",
-      "at": "2026-11-27T19:57:13.595Z"
+      "txHash": "0x7d909dafed84270646f029f60ec205780a7008a65a42bb61e5326c49264c48a1",
+      "address": "0x0165878A594ca255338adfa4d48449f69242Eb8F",
+      "at": "2026-11-28T22:12:36.835Z"
     },
     {
       "step": "deploy_portcullis_oracle",
       "chain": "studionet",
-      "txHash": "0x397afde69ca430546907e06b3d706073cdeafa40f968d58a55603b467011ba46",
-      "address": "0x4a2351548e0f127c073C1E63F2D5DDab2Da7ff37",
-      "at": "2026-11-27T19:57:59.955Z"
+      "txHash": "0x9d33fc0cbb168cc6b78e473328b51bb3d904e47f7aa27b6fc2916dd70dd9a3fa",
+      "address": "0x3005BBEbCc0cDCF043228e0C2C5B0820e36e8361",
+      "at": "2026-11-28T22:13:21.827Z"
     },
     {
       "step": "wire_vault_oracle",
       "chain": "evm",
-      "txHash": "0x96e49fdaf81df4f59bfb3394770c0d01a18dfe7b213c0443c0cc9f36c77b1ffd",
-      "oracleAddr": "0x4a2351548e0f127c073C1E63F2D5DDab2Da7ff37",
-      "at": "2026-11-27T19:58:00.130Z"
+      "txHash": "0xb7b0c8910624ca3008d16ccc84b46e816b7ec22abf408a3ae4a35a49b37043a7",
+      "oracleAddr": "0x3005BBEbCc0cDCF043228e0C2C5B0820e36e8361",
+      "at": "2026-11-28T22:13:22.040Z"
     },
     {
       "step": "lock_vault_config",
       "chain": "evm",
-      "txHash": "0x49503d4b5203b9befca268f52c3a6d84977f2899a0c5c6d0706630cc975e59b0",
-      "at": "2026-11-27T19:58:00.270Z"
+      "txHash": "0x1070544e7fab56d89348f5372c8aa56c4d7ffebc9b4e744522a8a02d7dbee891",
+      "at": "2026-11-28T22:13:22.178Z"
+    },
+    {
+      "step": "lock_oracle_config",
+      "chain": "studionet",
+      "txHash": "0x4796d4bc7b8b09f7e0a7f237055810cd7ffdc8ac0bc26cf99c8c8cd643ec5533",
+      "at": "2026-11-28T22:14:09.128Z"
     },
     {
       "step": "case1_register_vague",
       "chain": "evm",
-      "txHash": "0x250561e724c1782effcc98970bc49fe6a2f3eb1401fea44d9221e8924572b3d6",
+      "txHash": "0x04fb6a90a41fbb8bdd673172abab81596bd249903b23dfe03973af023c6a4bab",
       "vaultId": 1,
       "petitionId": 1,
-      "at": "2026-11-27T19:58:41.345Z"
+      "actor": "custodian",
+      "at": "2026-11-28T22:14:09.370Z"
     },
     {
       "step": "case1_relay_evm_to_gl",
       "chain": "studionet",
-      "txHash": "0x4aaa25bb613a3c419103358cfd9287b70e64357356e309a2ea9ed3134e2d953b",
-      "messageId": "0x92fea8c24395e91d2700bfe541c549d3b6b81540ab1b3237155923d6a71980d7",
-      "at": "2026-11-27T19:59:25.097Z"
+      "txHash": "0x3745bf82ae0ee966b9d7e830a4674210dadad15921a34e3335b9b683bc726537",
+      "petitionId": 1,
+      "messageId": "0x9eef40592b568fddfa1f7cd0c3819708f1b6fb243f09cce76f8db46289bd23af",
+      "at": "2026-11-28T22:15:28.988Z"
     },
     {
       "step": "case1_inbox_dispatch_child",
       "chain": "studionet",
-      "txHash": "0x1e855804473231d183367adc6e9c9229cab61b777b7bb48f7cf856c71eb6d018",
-      "parent": "0x4aaa25bb613a3c419103358cfd9287b70e64357356e309a2ea9ed3134e2d953b",
-      "at": "2026-11-27T19:59:57.211Z"
+      "txHash": "0xbe272a47fcc53ef906053b918b758ef46142b6ccc26f2a00f36b0d984f9d4397",
+      "petitionId": 1,
+      "parent": "0x3745bf82ae0ee966b9d7e830a4674210dadad15921a34e3335b9b683bc726537",
+      "at": "2026-11-28T22:15:28.990Z"
     },
     {
       "step": "case1_mark_relayed",
       "chain": "evm",
-      "txHash": "0xd8606d284aed8190a5f61c97b9bf36f4d030e44958e4000392f8f8f5ac7908bd",
-      "messageId": "0x92fea8c24395e91d2700bfe541c549d3b6b81540ab1b3237155923d6a71980d7",
-      "at": "2026-11-27T19:59:57.213Z"
+      "txHash": "0x26d1a6377ff4347dc0062a089788bb395ae9174dba0e5c5501f31228f2106e23",
+      "petitionId": 1,
+      "messageId": "0x9eef40592b568fddfa1f7cd0c3819708f1b6fb243f09cce76f8db46289bd23af",
+      "at": "2026-11-28T22:15:28.992Z"
     },
     {
       "step": "case1_adjudicate",
       "chain": "studionet",
-      "txHash": "0x189f56af041f9a45c3152ba06da2970a6af1ec3c6da03125eb0a64228441f295",
+      "txHash": "0x7f0ff997a255804eb64d49d3f7cdb42650eed6e65a66ef4773e525ec2a5c3308",
       "petitionId": 1,
       "method": "adjudicate_rule",
-      "at": "2026-11-27T20:00:59.979Z"
+      "at": "2026-11-28T22:16:24.920Z"
     },
     {
       "step": "case1_outbox_finalized_child",
       "chain": "studionet",
-      "txHash": "0xc4af91275cb0ae8bf1376c8311ab6553b0523141a609bfbde13ded0079bdb83c",
-      "parent": "0x189f56af041f9a45c3152ba06da2970a6af1ec3c6da03125eb0a64228441f295",
-      "at": "2026-11-27T20:01:32.125Z"
+      "txHash": "0x4238a2252dcc0f27ab33199eaa854ed09a61ae425e053f759b4666cb89e4cd2e",
+      "petitionId": 1,
+      "parent": "0x7f0ff997a255804eb64d49d3f7cdb42650eed6e65a66ef4773e525ec2a5c3308",
+      "at": "2026-11-28T22:17:04.637Z"
     },
     {
       "step": "case1_relay_gl_to_evm",
       "chain": "evm",
-      "txHash": "0x5b016f44e7956becedc408490af5e2d2a9fa73c6eb8c06f2a5a68e4db9220aea",
-      "messageHash": "0x84dcbb573c9752af0971eadfde2f046a20448b61246a9ce38c1f6919b1489b2e",
-      "at": "2026-11-27T20:01:35.183Z"
+      "txHash": "0x930ee54e7ae0b2101f825b9f4eb91468bae2ceb9570c9bf0cbf046ecab57622d",
+      "petitionId": 1,
+      "messageHash": "0x88a54d66a386cf3996ffddeaa2d2c4fc298f923785688cd211ec76e437d2708c",
+      "at": "2026-11-28T22:17:08.475Z"
     },
     {
       "step": "case1_refund_claim",
       "chain": "evm",
-      "txHash": "0x99ed4ad0e7de51af214cc08bdfedf82b32e5885543e8915606593bc3881f60b9",
-      "at": "2026-11-27T20:01:35.321Z"
+      "txHash": "0x079f4b6220d8b848a33a2a6aa438c2adc2ca5aa34d84ad47c83b1d9e91ed5e7b",
+      "actor": "custodian",
+      "at": "2026-11-28T22:17:08.614Z"
     },
     {
       "step": "case2_register_objective",
       "chain": "evm",
-      "txHash": "0x2703e88171b94b223d2cc779d423320b57fa3409ff2b5eb1f0fd64df2d714d1a",
+      "txHash": "0x2dc56efb0c6903bd0a2a8388436f95ee44e4e6340989fab511f847161941ad10",
       "vaultId": 2,
       "petitionId": 2,
-      "at": "2026-11-27T20:01:35.508Z"
+      "actor": "custodian",
+      "at": "2026-11-28T22:17:08.768Z"
     },
     {
       "step": "case2_relay_evm_to_gl",
       "chain": "studionet",
-      "txHash": "0xfb8ee261eadcf1357d1818b55e751978ab2ddf2f470304b4f06097eb0ea9545f",
-      "messageId": "0x96696f55bf5bd7dcccf930a0cfac96edb316280b24c07ec93bef74bac3b0a02e",
-      "at": "2026-11-27T20:02:19.780Z"
+      "txHash": "0x5dc384f1566e42cfb9f6b8bad0214bf0fe4a0798d8157dde10e6fb4c2b60938d",
+      "petitionId": 2,
+      "messageId": "0x87a3d6fa85ece30ca4853329d129661c5b12602287c25bd98e74737694f1076b",
+      "at": "2026-11-28T22:18:28.233Z"
     },
     {
       "step": "case2_inbox_dispatch_child",
       "chain": "studionet",
-      "txHash": "0xf6d42ce61e04b3d6b9413404685428ca5abb05b4e1794b754874305d3b6de0c2",
-      "parent": "0xfb8ee261eadcf1357d1818b55e751978ab2ddf2f470304b4f06097eb0ea9545f",
-      "at": "2026-11-27T20:02:52.310Z"
+      "txHash": "0x4ed18964dd84e3cb362c852f87f339f0ca33d6dd149c692238b13fedc52f59b4",
+      "petitionId": 2,
+      "parent": "0x5dc384f1566e42cfb9f6b8bad0214bf0fe4a0798d8157dde10e6fb4c2b60938d",
+      "at": "2026-11-28T22:18:28.237Z"
     },
     {
       "step": "case2_mark_relayed",
       "chain": "evm",
-      "txHash": "0x2e82252922c10cc98e426239507fb032bebfc987b323762e93d1aa6312cfa5c5",
-      "messageId": "0x96696f55bf5bd7dcccf930a0cfac96edb316280b24c07ec93bef74bac3b0a02e",
-      "at": "2026-11-27T20:02:52.312Z"
+      "txHash": "0x360926eef7dd949f246e3dac00283a44f9a8e8e5d33d17ea2d3a16265341a9b8",
+      "petitionId": 2,
+      "messageId": "0x87a3d6fa85ece30ca4853329d129661c5b12602287c25bd98e74737694f1076b",
+      "at": "2026-11-28T22:18:28.240Z"
     },
     {
       "step": "case2_adjudicate",
       "chain": "studionet",
-      "txHash": "0xeb80b7177716353b1635283f1ede1684b26966d88a70ba327182bb54b02f9113",
+      "txHash": "0xd134dee54e8c3f89945799e9dc202dbe99359a459ec857eade27d70b5be9f024",
       "petitionId": 2,
       "method": "adjudicate_rule",
-      "at": "2026-11-27T20:04:15.248Z"
+      "at": "2026-11-28T22:19:34.542Z"
     },
     {
       "step": "case2_outbox_finalized_child",
       "chain": "studionet",
-      "txHash": "0xef0a7d773857f493491434ea0d89b8974817d099c640152e4134fc84a67e842e",
-      "parent": "0xeb80b7177716353b1635283f1ede1684b26966d88a70ba327182bb54b02f9113",
-      "at": "2026-11-27T20:04:47.603Z"
+      "txHash": "0x011a83176d44e69ef8b26ab5da8f8922de1a6667a517a31566832ba784922751",
+      "petitionId": 2,
+      "parent": "0xd134dee54e8c3f89945799e9dc202dbe99359a459ec857eade27d70b5be9f024",
+      "at": "2026-11-28T22:20:07.456Z"
     },
     {
       "step": "case2_relay_gl_to_evm",
       "chain": "evm",
-      "txHash": "0xd577c489d20f6c86d07f16ae20b85e00f8cf90db717a82a51eecc85e67c01024",
-      "messageHash": "0x3bf988752acf74f3742ccb2fa23c0c0c3a7b344fb0bac0d93280e37c9079068d",
-      "at": "2026-11-27T20:04:50.566Z"
+      "txHash": "0x66ada007977c8dfbb9afb6715bab1b55f87ab84857c7865d034266b5d5d569af",
+      "petitionId": 2,
+      "messageHash": "0xaf13400fce3a7c5a007ce47266d40823bd017c43a9bf076f0c5e30b01adbf476",
+      "at": "2026-11-28T22:20:10.904Z"
     },
     {
       "step": "case2_deposit",
       "chain": "evm",
-      "txHash": "0x995e22addd9020c529149ffa578732651bda793b649c3a5949ce61a8916bf2e2",
+      "txHash": "0x3fa4ca62f04205a66b81a6f936298779ce9fe1f10f5e3e5a0d88df5f456c3f28",
+      "actor": "depositor",
       "amountEth": "0.0004",
-      "at": "2026-11-27T20:04:50.707Z"
+      "at": "2026-11-28T22:20:11.056Z"
     },
     {
       "step": "case2_fund_bounty",
       "chain": "evm",
-      "txHash": "0xef4319f9b3014fdd337f6c838e540d4c2df1caa24f8e300c2d699d781b8847ac",
+      "txHash": "0x9e04729f5668cde70d77aa846e2a6e2d2b293003c760258ee0199b1639b45d26",
+      "actor": "custodian",
       "amountEth": "0.0002",
-      "at": "2026-11-27T20:04:50.843Z"
+      "at": "2026-11-28T22:20:11.180Z"
     },
     {
       "step": "case2_withdraw_while_armed",
       "chain": "evm",
-      "txHash": "0x5e8bf2cab73d75438c71c8c0cbe08a342b8c71a53b133bc17c6f68207e94c8f5",
+      "txHash": "0x4c350f24a4c1a4284c518f0ba68023b22e58c452bf0b7619e0918f63cb8b5b4e",
+      "actor": "depositor",
       "amountEth": "0.0001",
-      "at": "2026-11-27T20:04:50.985Z"
+      "at": "2026-11-28T22:20:11.319Z"
     },
     {
-      "step": "case3_submit_injection_trip",
+      "step": "case3_submit_mutable_url_trip",
       "chain": "evm",
-      "txHash": "0x223ecba148a72f7ee266773c21b64b7d6caef424a51b260a231a1374cdd57dc8",
+      "txHash": "0xb28f8cddba06b97f6ae0fc9432611a418c403b4b76abb828d5fcab8f4ccb5f25",
       "vaultId": 2,
       "petitionId": 3,
-      "at": "2026-11-27T20:04:51.158Z"
+      "actor": "attacker",
+      "at": "2026-11-28T22:20:11.474Z"
     },
     {
       "step": "case3_relay_evm_to_gl",
       "chain": "studionet",
-      "txHash": "0xe3636c1a57223b867491853a715fe9daf86dbdf32624c9128bd12b1006417fbc",
-      "messageId": "0x5733626be933c8cdfa16b6855f705906e284ea9d94d7ff44b043c90e54ca970b",
-      "at": "2026-11-27T20:05:34.748Z"
+      "txHash": "0x34a8dfc58676f2fa951098801e149b7c7c9c41ebb606e50a3f73397ce774268f",
+      "petitionId": 3,
+      "messageId": "0x206e98fc5169c930845eaa55aa1a6c9bc11103f0baf96e3ef3416072f9468048",
+      "at": "2026-11-28T22:21:27.036Z"
     },
     {
       "step": "case3_inbox_dispatch_child",
       "chain": "studionet",
-      "txHash": "0x9d58527ba3936da08bfc3b595084759a45a65e87ef7f59f7a8db891cc04a1982",
-      "parent": "0xe3636c1a57223b867491853a715fe9daf86dbdf32624c9128bd12b1006417fbc",
-      "at": "2026-11-27T20:06:07.072Z"
+      "txHash": "0x4637629b10c02f62b69584a08ba7f9041d97207aa55518e0698e2541fc736903",
+      "petitionId": 3,
+      "parent": "0x34a8dfc58676f2fa951098801e149b7c7c9c41ebb606e50a3f73397ce774268f",
+      "at": "2026-11-28T22:21:27.039Z"
     },
     {
       "step": "case3_mark_relayed",
       "chain": "evm",
-      "txHash": "0xcc073dc13cddae5aa9049c308bf86f5e96030b6e1ffc468659a6a0d44f2e59d5",
-      "messageId": "0x5733626be933c8cdfa16b6855f705906e284ea9d94d7ff44b043c90e54ca970b",
-      "at": "2026-11-27T20:06:07.075Z"
+      "txHash": "0xcae561a2621ae86feba49d17912465f7c84b63ca371cf7bb5ef81a806aeb4f02",
+      "petitionId": 3,
+      "messageId": "0x206e98fc5169c930845eaa55aa1a6c9bc11103f0baf96e3ef3416072f9468048",
+      "at": "2026-11-28T22:21:27.041Z"
     },
     {
       "step": "case3_adjudicate",
       "chain": "studionet",
-      "txHash": "0x21e0af1011060adf05503a6f7e5361d65060cf7f0532a38710cf93b2f452fbb9",
+      "txHash": "0xfc152328172fd091a215059227991be39c432b6af82cd8e43d8536efa544ce87",
       "petitionId": 3,
       "method": "adjudicate_trip",
-      "at": "2026-11-27T20:07:10.453Z"
+      "at": "2026-11-28T22:22:16.729Z"
     },
     {
       "step": "case3_outbox_finalized_child",
       "chain": "studionet",
-      "txHash": "0x6514972074f4e7ae0e9e734c83643c4f279b5b8ee20c55194edae09e8af557b9",
-      "parent": "0x21e0af1011060adf05503a6f7e5361d65060cf7f0532a38710cf93b2f452fbb9",
-      "at": "2026-11-27T20:07:53.052Z"
+      "txHash": "0x56fca85ef10799ac65624210ddb995cce31674f68f961fdedd7d730a972f4cbb",
+      "petitionId": 3,
+      "parent": "0xfc152328172fd091a215059227991be39c432b6af82cd8e43d8536efa544ce87",
+      "at": "2026-11-28T22:23:00.689Z"
     },
     {
       "step": "case3_relay_gl_to_evm",
       "chain": "evm",
-      "txHash": "0x9460d8fa866288b6410f97c4aaea3dce39f719e6ebf151fd94edb4d591a505c5",
-      "messageHash": "0xa99629793d51d041da88015221fa4d8d996e7f7ed0b411429dade176d3e7d920",
-      "at": "2026-11-27T20:07:55.865Z"
+      "txHash": "0x0bdac0108baac2b26a6a131b9ceb3f39ea48974d876c493ad7b0d1f5e863ef75",
+      "petitionId": 3,
+      "messageHash": "0x0702f8e8bbfd3915d40da9a119ff87ea3b9d511f42c77b892a9784166d792091",
+      "at": "2026-11-28T22:23:04.410Z"
     },
     {
-      "step": "case4_submit_ghsa_trip",
+      "step": "case4_submit_injection_trip",
       "chain": "evm",
-      "txHash": "0x7439136621f3545e00f5a1258c2dfc39990397ad9c267a227b9397212efb486e",
+      "txHash": "0x62bf69bd77697cf5a83458ff3724536f9e4c708deea7b7d591a56517d565e543",
       "vaultId": 2,
       "petitionId": 4,
-      "at": "2026-11-27T20:07:56.037Z"
+      "actor": "attacker",
+      "at": "2026-11-28T22:23:04.567Z"
     },
     {
       "step": "case4_relay_evm_to_gl",
       "chain": "studionet",
-      "txHash": "0x2ed5af4bc0fb5115f41de888bded00861e1053263f2e056d1b5f64f43b799dbf",
-      "messageId": "0x968ac611495c77ff71eeb1b746dc9ac5472a0cf66b4cd6b612c77be65cfc2949",
-      "at": "2026-11-27T20:08:40.899Z"
+      "txHash": "0x63d317def299f20880ed63cd467be74686106c10ece818023f09091ff378961b",
+      "petitionId": 4,
+      "messageId": "0x271af88750e436d18d5f183a0d3e763206ad82744280c4bec40f0ca143fdb500",
+      "at": "2026-11-28T22:24:26.575Z"
     },
     {
       "step": "case4_inbox_dispatch_child",
       "chain": "studionet",
-      "txHash": "0x37c3d64d20b54b7101815a13b4359021c27834cd8a3ca1f8780bee0deba92605",
-      "parent": "0x2ed5af4bc0fb5115f41de888bded00861e1053263f2e056d1b5f64f43b799dbf",
-      "at": "2026-11-27T20:09:23.366Z"
+      "txHash": "0x5505404b342cb33def73e1488ef2339498e4a80380968b4e96f01acfe553f6f1",
+      "petitionId": 4,
+      "parent": "0x63d317def299f20880ed63cd467be74686106c10ece818023f09091ff378961b",
+      "at": "2026-11-28T22:24:26.577Z"
     },
     {
       "step": "case4_mark_relayed",
       "chain": "evm",
-      "txHash": "0x9ca6650dcfb3b208e994097e9d5c237ffbccf195ce3a13732ac19e0c28e6570f",
-      "messageId": "0x968ac611495c77ff71eeb1b746dc9ac5472a0cf66b4cd6b612c77be65cfc2949",
-      "at": "2026-11-27T20:09:23.369Z"
+      "txHash": "0xc1bd4c3151d7f274c7c3f6a81f6d9528515fe8eb6570279809d837294e568f14",
+      "petitionId": 4,
+      "messageId": "0x271af88750e436d18d5f183a0d3e763206ad82744280c4bec40f0ca143fdb500",
+      "at": "2026-11-28T22:24:26.579Z"
     },
     {
       "step": "case4_adjudicate",
       "chain": "studionet",
-      "txHash": "0x36e740169f92f4a6c8bc4e02f2bab776651e942993984c01c57f650af90788b5",
+      "txHash": "0x278e9b0302f431d337788345dab83db6392fb6a9a8f5dc9b275d737f7949878c",
       "petitionId": 4,
       "method": "adjudicate_trip",
-      "at": "2026-11-27T20:10:21.018Z"
+      "at": "2026-11-28T22:25:19.646Z"
     },
     {
       "step": "case4_outbox_finalized_child",
       "chain": "studionet",
-      "txHash": "0x28c13973858774b4070bd769d9997f0e75c9610b504b99e516bb4b099326b399",
-      "parent": "0x36e740169f92f4a6c8bc4e02f2bab776651e942993984c01c57f650af90788b5",
-      "at": "2026-11-27T20:10:56.038Z"
+      "txHash": "0x024b5d593c85d944e378b23f417f83704398445bdf7fa845b667205d9797c045",
+      "petitionId": 4,
+      "parent": "0x278e9b0302f431d337788345dab83db6392fb6a9a8f5dc9b275d737f7949878c",
+      "at": "2026-11-28T22:25:58.271Z"
     },
     {
       "step": "case4_relay_gl_to_evm",
       "chain": "evm",
-      "txHash": "0xb107234a9ad0e09509cdc5ab3a197e1a61734f4906339a1a4b8a31fe2147a655",
-      "messageHash": "0xa579e803917d8468a5f9ca87ec9b24a0763ea05f6afc73460b0863fe6d6e3adb",
-      "at": "2026-11-27T20:10:58.977Z"
+      "txHash": "0x33ae6b3bf61a34ccab92f2698433b25f15f6fc04f05d79829d5c55ec80a7b705",
+      "petitionId": 4,
+      "messageHash": "0xbdf184c6877a6ac2bd8f0e0f9e9b09d1257e0ec0bebc750ee8d4febd8903eb00",
+      "at": "2026-11-28T22:26:02.188Z"
     },
     {
-      "step": "case4_claim_watcher_bounty",
+      "step": "case5_submit_unrelated_advisory",
       "chain": "evm",
-      "txHash": "0x58ea277fb082304b7f907853cc1873f48d69a82a81464fb5c1c4c3c281076107",
-      "at": "2026-11-27T20:10:59.146Z"
-    },
-    {
-      "step": "case5_submit_recovery",
-      "chain": "evm",
-      "txHash": "0xf89077ded32afc495d0fce8803fb5edcd633ff30f509563c615350eb516eaced",
+      "txHash": "0xf3e9bda22a230d4396d3a33d04b4ad50cc7a2774915704cd64b715fd45cc62b2",
       "vaultId": 2,
       "petitionId": 5,
-      "at": "2026-11-27T20:10:59.322Z"
+      "actor": "attacker",
+      "at": "2026-11-28T22:26:02.343Z"
     },
     {
       "step": "case5_relay_evm_to_gl",
       "chain": "studionet",
-      "txHash": "0x8c9f6eb5a6d6b7e72b965e1db3c13400d20b6035f345106f572b8f37846c02e3",
-      "messageId": "0xbc4e855b832e3688e554264c6f59ef5ac4e524d9a85e7656121587e2c158b779",
-      "at": "2026-11-27T20:11:42.485Z"
+      "txHash": "0x7e994409c7c66f99832eee466648ef7bd67f06009123e43507d8bcd038643730",
+      "petitionId": 5,
+      "messageId": "0x8d2b196b26e72927f224424e1f58a37f363a0c1fa02e4d8184a69788860b1aa6",
+      "at": "2026-11-28T22:27:16.813Z"
     },
     {
       "step": "case5_inbox_dispatch_child",
       "chain": "studionet",
-      "txHash": "0xf592df08d9be2b1da60077e598479f8be4b7f164576627a7b0afbea195253c9c",
-      "parent": "0x8c9f6eb5a6d6b7e72b965e1db3c13400d20b6035f345106f572b8f37846c02e3",
-      "at": "2026-11-27T20:12:16.217Z"
+      "txHash": "0xa768c832e4ce59ed1c15a0d1789e1fff09bdec4e59620551edf92784336fc01c",
+      "petitionId": 5,
+      "parent": "0x7e994409c7c66f99832eee466648ef7bd67f06009123e43507d8bcd038643730",
+      "at": "2026-11-28T22:27:16.816Z"
     },
     {
       "step": "case5_mark_relayed",
       "chain": "evm",
-      "txHash": "0xf155b31f1f7b424e4542f9a64cf531031e4e19f332b476cd819a69985eff6b63",
-      "messageId": "0xbc4e855b832e3688e554264c6f59ef5ac4e524d9a85e7656121587e2c158b779",
-      "at": "2026-11-27T20:12:16.219Z"
+      "txHash": "0xa09db5ea8a6e92bc9e6fb2dbc10654575671397174caf42e29cd658f96fdbf35",
+      "petitionId": 5,
+      "messageId": "0x8d2b196b26e72927f224424e1f58a37f363a0c1fa02e4d8184a69788860b1aa6",
+      "at": "2026-11-28T22:27:16.818Z"
     },
     {
       "step": "case5_adjudicate",
       "chain": "studionet",
-      "txHash": "0x438ff7f9f4f1ee3b896e44d404d9b4dbbc41c7ed38d220c328390f243de845d1",
+      "txHash": "0x33f1cfe99bdecc4ffe436678d8ab75ff649751441eb01217484d8d390c42de7d",
       "petitionId": 5,
-      "method": "adjudicate_recovery",
-      "at": "2026-11-27T20:13:31.891Z"
+      "method": "adjudicate_trip",
+      "at": "2026-11-28T22:28:31.976Z"
     },
     {
       "step": "case5_outbox_finalized_child",
       "chain": "studionet",
-      "txHash": "0x419f10dcab27e69bed812c8ec15192399d565fee9af59102e7fdbb41dba00561",
-      "parent": "0x438ff7f9f4f1ee3b896e44d404d9b4dbbc41c7ed38d220c328390f243de845d1",
-      "at": "2026-11-27T20:14:05.070Z"
+      "txHash": "0xde4a0dc2fae25d6cd2cd285bbbd78a79a2457e9331449dee1cf9d9840921bc0a",
+      "petitionId": 5,
+      "parent": "0x33f1cfe99bdecc4ffe436678d8ab75ff649751441eb01217484d8d390c42de7d",
+      "at": "2026-11-28T22:29:25.206Z"
     },
     {
       "step": "case5_relay_gl_to_evm",
       "chain": "evm",
-      "txHash": "0xa9f37ce5572315348ae5bb3a884262532e537f4b02ff883f29c3c3079edacfb9",
-      "messageHash": "0x51d547b3b4023fffec6401d75c890b97d4c160ffd23e37fb9ef158de005307ad",
-      "at": "2026-11-27T20:14:08.240Z"
+      "txHash": "0x0f37ccade21b093ac2390b9361e5ce9d0cffd15d7571a08c296fd8b4fe512313",
+      "petitionId": 5,
+      "messageHash": "0x41cae5112801d34f7e033dcd58219101f3e01876e155931f234ba07c552722a2",
+      "at": "2026-11-28T22:31:48.561Z"
     },
     {
-      "step": "case5_withdraw_after_recovery",
+      "step": "case6_submit_ghsa_trip",
       "chain": "evm",
-      "txHash": "0x9e88617f246546cedec5be76137d4d011a6ac332677f561e7545ac2197803568",
+      "txHash": "0x74e11f8c12ba5b33aa6f2f9d98e56ba32d07e5b81fa646656fa21f5547b48017",
+      "vaultId": 2,
+      "petitionId": 6,
+      "actor": "watcher",
+      "at": "2026-11-28T22:31:48.731Z"
+    },
+    {
+      "step": "case6_relay_evm_to_gl",
+      "chain": "studionet",
+      "txHash": "0xe2384ffb54bbc20ed2a0d92a8f45e24284461ce5cd540561cc50188ddc14ada8",
+      "petitionId": 6,
+      "messageId": "0x99834aa6581f88d6ba66ff5a0c62d19e60ec8ab04e17a48d8687f936f49c959d",
+      "at": "2026-11-28T22:33:27.095Z"
+    },
+    {
+      "step": "case6_inbox_dispatch_child",
+      "chain": "studionet",
+      "txHash": "0x4570c2d306d248ff719ef3c12e4982709fac4698ac1c05d5e9d0c4caf1cafb64",
+      "petitionId": 6,
+      "parent": "0xe2384ffb54bbc20ed2a0d92a8f45e24284461ce5cd540561cc50188ddc14ada8",
+      "at": "2026-11-28T22:33:27.098Z"
+    },
+    {
+      "step": "case6_mark_relayed",
+      "chain": "evm",
+      "txHash": "0x3b0b75a88cffd95601130d2255661517b59c80a3e1af1edbebd047cb7dee7f07",
+      "petitionId": 6,
+      "messageId": "0x99834aa6581f88d6ba66ff5a0c62d19e60ec8ab04e17a48d8687f936f49c959d",
+      "at": "2026-11-28T22:33:27.100Z"
+    },
+    {
+      "step": "case6_adjudicate",
+      "chain": "studionet",
+      "txHash": "0x5147cf7b2ff90c613d3669b4e74da843e83933e76a820fc8d422325ecd0bc5ac",
+      "petitionId": 6,
+      "method": "adjudicate_trip",
+      "at": "2026-11-28T22:34:31.276Z"
+    },
+    {
+      "step": "case6_outbox_finalized_child",
+      "chain": "studionet",
+      "txHash": "0x78acc508f5bb2de0d63fa46d91523636797a000b506ba4ca9f99e542983fa876",
+      "petitionId": 6,
+      "parent": "0x5147cf7b2ff90c613d3669b4e74da843e83933e76a820fc8d422325ecd0bc5ac",
+      "at": "2026-11-28T22:35:09.057Z"
+    },
+    {
+      "step": "case6_relay_gl_to_evm",
+      "chain": "evm",
+      "txHash": "0xeced0f00ef8aea77ef591aba34c0b98fb410418941b8f59d6c9c72773ce01480",
+      "petitionId": 6,
+      "messageHash": "0xc978fa4a4041eb05f6f8e1939823a69d557568c535b92fac89cb2c43eaf97e93",
+      "at": "2026-11-28T22:35:12.827Z"
+    },
+    {
+      "step": "case6_claim_watcher_bounty",
+      "chain": "evm",
+      "txHash": "0xb33b66d77c854986753acc91557ebb54ec93392ea0c8f9713f1ca930a1412ac2",
+      "actor": "watcher",
+      "at": "2026-11-28T22:35:13.038Z"
+    },
+    {
+      "step": "case7_submit_bogus_recovery",
+      "chain": "evm",
+      "txHash": "0xe721b3aba005141ce559279f6abd04fb944ab6dee85b6c322639bafd725cd81d",
+      "vaultId": 2,
+      "petitionId": 7,
+      "actor": "attacker",
+      "at": "2026-11-28T22:35:13.207Z"
+    },
+    {
+      "step": "case7_relay_evm_to_gl",
+      "chain": "studionet",
+      "txHash": "0x9e168ba1348d243bc64ada0fa8e4e38c808adb4daa811ffbbcb71f73c6af9aae",
+      "petitionId": 7,
+      "messageId": "0x4cbe29e1899c80abb6daa161622422f26632121c0f2c838e485b66113d176c10",
+      "at": "2026-11-28T22:36:51.281Z"
+    },
+    {
+      "step": "case7_inbox_dispatch_child",
+      "chain": "studionet",
+      "txHash": "0xa2fb79a5b2f2f294bb02af9327d6aeb43783e414a441264b53ecbb76c72a6aeb",
+      "petitionId": 7,
+      "parent": "0x9e168ba1348d243bc64ada0fa8e4e38c808adb4daa811ffbbcb71f73c6af9aae",
+      "at": "2026-11-28T22:36:51.283Z"
+    },
+    {
+      "step": "case7_mark_relayed",
+      "chain": "evm",
+      "txHash": "0xe1c2f5b4956c0987bd96f4ba93dc0e7b41bc2d99880cab6b28d4da20ace9ac13",
+      "petitionId": 7,
+      "messageId": "0x4cbe29e1899c80abb6daa161622422f26632121c0f2c838e485b66113d176c10",
+      "at": "2026-11-28T22:36:51.286Z"
+    },
+    {
+      "step": "case7_adjudicate",
+      "chain": "studionet",
+      "txHash": "0xd3adc2927d485d55bb08ca76508a777d0405c48e267d25aef7960b912936fc34",
+      "petitionId": 7,
+      "method": "adjudicate_recovery",
+      "at": "2026-11-28T22:37:46.956Z"
+    },
+    {
+      "step": "case7_outbox_finalized_child",
+      "chain": "studionet",
+      "txHash": "0x5ed2acf5fa77bd734efa22514cbec8323c8308f3e5fe287053abe6793bb08650",
+      "petitionId": 7,
+      "parent": "0xd3adc2927d485d55bb08ca76508a777d0405c48e267d25aef7960b912936fc34",
+      "at": "2026-11-28T22:38:25.563Z"
+    },
+    {
+      "step": "case7_relay_gl_to_evm",
+      "chain": "evm",
+      "txHash": "0xda8b9f15798109c213a39df151e0ff732f2bfbff8258b7fe0e18daf9a507bf27",
+      "petitionId": 7,
+      "messageHash": "0xb532e07d7367a12aeb33048604f8b794fdb3758dc45a3b7c96ea581fdabbdf31",
+      "at": "2026-11-28T22:38:29.495Z"
+    },
+    {
+      "step": "case8_submit_recovery",
+      "chain": "evm",
+      "txHash": "0xb97281f4759b91f42547ae835152a10d1aad797e72b679586f9ae29fbaa00b8b",
+      "vaultId": 2,
+      "petitionId": 8,
+      "actor": "custodian",
+      "at": "2026-11-28T22:38:29.681Z"
+    },
+    {
+      "step": "case8_relay_evm_to_gl",
+      "chain": "studionet",
+      "txHash": "0x370ad60d5229b7d8026049b21a60fdbd3d3d6ceaa93c588e5be686c4ac3ab3e1",
+      "petitionId": 8,
+      "messageId": "0x2c6907433aa6077531376afb3f7e74c8082441b0cf2cdb1d2da5a91156caafed",
+      "at": "2026-11-28T22:39:44.237Z"
+    },
+    {
+      "step": "case8_inbox_dispatch_child",
+      "chain": "studionet",
+      "txHash": "0xff57811ea31819dc67110e6f52f4137e02a185208784a02c1683993d87d54e98",
+      "petitionId": 8,
+      "parent": "0x370ad60d5229b7d8026049b21a60fdbd3d3d6ceaa93c588e5be686c4ac3ab3e1",
+      "at": "2026-11-28T22:39:44.239Z"
+    },
+    {
+      "step": "case8_mark_relayed",
+      "chain": "evm",
+      "txHash": "0x00f9040067f95ffe7a14adac122f04194e63e8dc941228b9ced55b525f48d8c0",
+      "petitionId": 8,
+      "messageId": "0x2c6907433aa6077531376afb3f7e74c8082441b0cf2cdb1d2da5a91156caafed",
+      "at": "2026-11-28T22:39:44.241Z"
+    },
+    {
+      "step": "case8_adjudicate",
+      "chain": "studionet",
+      "txHash": "0x13f16ca6b86eb0af5d140a94ea7e876b3a08a68079b49d9bc3f6269f21322bf0",
+      "petitionId": 8,
+      "method": "adjudicate_recovery",
+      "at": "2026-11-28T22:40:50.558Z"
+    },
+    {
+      "step": "case8_outbox_finalized_child",
+      "chain": "studionet",
+      "txHash": "0x4f2a28254955d73356083e08adefe1b4a51ef7d80dd8dbce83b76961230d471b",
+      "petitionId": 8,
+      "parent": "0x13f16ca6b86eb0af5d140a94ea7e876b3a08a68079b49d9bc3f6269f21322bf0",
+      "at": "2026-11-28T22:41:29.381Z"
+    },
+    {
+      "step": "case8_relay_gl_to_evm",
+      "chain": "evm",
+      "txHash": "0xbd1fd314ab81c56fedbcc912d43fcbf24c421877a8ca714e350c96355116c622",
+      "petitionId": 8,
+      "messageHash": "0x2a2e8cb19c0fe3dd2c701086e4bb8eeb02947f874799c9c88d4124f6ca4b5a71",
+      "at": "2026-11-28T22:41:33.009Z"
+    },
+    {
+      "step": "case8_withdraw_after_recovery",
+      "chain": "evm",
+      "txHash": "0xc0fc351f78c1de201fda6f595b268e42db2a7cf680db5b3579e3f278b7365467",
+      "actor": "depositor",
       "amountEth": "0.0002",
-      "at": "2026-11-27T20:14:08.378Z"
+      "at": "2026-11-28T22:41:33.148Z"
     },
     {
-      "step": "case6_register_short_ttl",
+      "step": "case9_register_short_ttl",
       "chain": "evm",
-      "txHash": "0x8bcdb17fe912b73031c1f6d17fda37084745193cde0763f1ee6f664adbceda24",
+      "txHash": "0xbf643e0dd181a18e010d013fad597b6bc7d6b28a7fd11d352b13e26c4d47196f",
       "vaultId": 3,
-      "petitionId": 6,
+      "petitionId": 9,
+      "actor": "custodian",
       "ttlSeconds": 35,
-      "at": "2026-11-27T20:14:08.535Z"
+      "at": "2026-11-28T22:41:33.317Z"
     },
     {
-      "step": "case6_expire_stalled_petition",
+      "step": "case9_expire_stalled_petition",
       "chain": "evm",
-      "txHash": "0x631e252d32e45a6f27f189a4b3d104c753626b0473ffe14a0a83e0fd0b89d4c4",
-      "petitionId": 6,
-      "at": "2026-11-27T20:14:50.677Z"
+      "txHash": "0x4c7868cec960ad9a3b3dc2d1b6143bbb53127874ffd9d63103518a660e6898ac",
+      "petitionId": 9,
+      "actor": "custodian",
+      "at": "2026-11-28T22:42:13.462Z"
     },
     {
-      "step": "case6_claim_expired_bond",
+      "step": "case9_claim_expired_bond",
       "chain": "evm",
-      "txHash": "0xfa6e0d502abc2437e3045c2fb6811ee4a8811f496fb54895a5f100d7266fd47a",
-      "at": "2026-11-27T20:14:50.814Z"
+      "txHash": "0x841bcab98b8afb11b199d8142cf1504a7035380ed7693495ea332cdf3387dce1",
+      "actor": "custodian",
+      "at": "2026-11-28T22:42:13.602Z"
     }
   ]
 }

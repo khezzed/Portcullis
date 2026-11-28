@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from typing import Any
 
 import genlayer as gl
-from genlayer.storage import TreeMap
+from genlayer.storage import DynArray, TreeMap
 from genlayer.types import Address, u16, u32, u256
 
 BRIDGE_ENVELOPE_VERSION = 1
@@ -25,6 +25,7 @@ class OutboxMessage:
 
 class GenLayerOutbox(gl.contract.Contract):
     messages: TreeMap[str, OutboxMessage]
+    message_order: DynArray[str]
     message_nonce: u256
 
     def __init__(self):
@@ -62,6 +63,7 @@ class GenLayerOutbox(gl.contract.Contract):
             payload=payload,
             encoded_message=encoded_message,
         )
+        self.message_order.append(message_hash)
         return message_hash
 
     @gl.public.view
@@ -76,7 +78,15 @@ class GenLayerOutbox(gl.contract.Contract):
 
     @gl.public.view
     def get_message_hashes(self) -> list[str]:
-        return list(self.messages.keys())
+        return [h for h in self.message_order]
+
+    @gl.public.view
+    def get_message_hashes_page(self, offset: int, limit: int) -> list[str]:
+        total = len(self.message_order)
+        if offset < 0 or limit <= 0 or offset >= total:
+            return []
+        end = min(total, offset + limit)
+        return [self.message_order[i] for i in range(offset, end)]
 
     @gl.public.view
     def get_message_count(self) -> int:

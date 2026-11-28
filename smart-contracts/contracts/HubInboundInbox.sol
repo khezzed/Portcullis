@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import {ILayerZeroEndpointV2, Origin} from "@layerzerolabs/lz-evm-protocol-v2/contracts/interfaces/ILayerZeroEndpointV2.sol";
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
@@ -140,6 +140,39 @@ contract HubInboundInbox is ILayerZeroReceiver, Ownable, ReentrancyGuard {
 
     function isMessageRelayed(bytes32 messageId) external view returns (bool) {
         return messages[messageId].relayed;
+    }
+
+    function getPendingMessagesPage(uint256 offset, uint256 limit) external view returns (
+        bytes32[] memory pendingIds,
+        PendingMessage[] memory pendingMessages,
+        uint256 nextOffset
+    ) {
+        uint256 total = messageIds.length;
+        if (offset >= total || limit == 0) {
+            return (new bytes32[](0), new PendingMessage[](0), offset);
+        }
+        uint256 end = offset + limit;
+        if (end > total) end = total;
+
+        uint256 count = 0;
+        for (uint256 i = offset; i < end; i++) {
+            if (!messages[messageIds[i]].relayed) {
+                count++;
+            }
+        }
+
+        pendingIds = new bytes32[](count);
+        pendingMessages = new PendingMessage[](count);
+        uint256 idx = 0;
+        for (uint256 i = offset; i < end; i++) {
+            bytes32 messageId = messageIds[i];
+            if (!messages[messageId].relayed) {
+                pendingIds[idx] = messageId;
+                pendingMessages[idx] = messages[messageId];
+                idx++;
+            }
+        }
+        nextOffset = end;
     }
 
     function getPendingMessages() external view returns (

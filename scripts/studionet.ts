@@ -91,7 +91,7 @@ export async function withRetry<T>(fn: () => Promise<T>, label: string, maxAttem
     } catch (err: any) {
       lastErr = err;
       const msg = String(err?.message || err);
-      const retryable = /429|-32429|timeout|ECONNRESET|502|503|504|fetch failed|Unexpected token|UnknownRpcError|DOCTYPE/i.test(msg);
+      const retryable = /429|-32429|-32603|Internal database error|InternalRpcError|timeout|ECONNRESET|502|503|504|fetch failed|Unexpected token|UnknownRpcError|DOCTYPE/i.test(msg);
       if (!retryable || i === maxAttempts) throw err;
       const delay = 4000 * i;
       console.warn(`  [RETRY ${i}/${maxAttempts}] ${label}: ${msg.slice(0, 120)} -> waiting ${delay}ms`);

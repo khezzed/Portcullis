@@ -122,6 +122,16 @@ a:hover {
   background: var(--amber);
 }
 
+.dot.muted-dot {
+  background: var(--text-muted);
+}
+
+.split-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -450,6 +460,25 @@ a:hover {
 
 .hop-node.done {
   border-color: rgba(16, 185, 129, 0.45);
+}
+
+.hop-node.expired {
+  border-color: rgba(245, 158, 11, 0.35);
+  opacity: 0.72;
+}
+
+.hop-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.66rem;
+  color: var(--amber);
+}
+
+.hop-hash {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.66rem;
+  color: var(--text-muted);
 }
 
 .hop-step {

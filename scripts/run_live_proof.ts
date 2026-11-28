@@ -19,6 +19,15 @@ const BASE_SEPOLIA_EID = 40245;
 const BASE_SEPOLIA_EXPLORER = 'https://sepolia.basescan.org';
 const BASE_SEPOLIA_LZ_ENDPOINT = '0x6EDCE65403992e310A62460808c4b910D972f10f';
 
+// Standard Hardhat deterministic local test accounts (#0..#4) for distinct multi-EOA roles on localnet (31337)
+const HARDHAT_LOCAL_KEYS = {
+  deployer: '0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80',
+  custodian: '0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d',
+  depositor: '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a',
+  watcher: '0x7c852118294e51e653712a81e05800f419141751be58f605c371e15141b007a6',
+  attacker: '0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a',
+};
+
 const VAULT_ABI = [
   'function registerVault(string name, string dependencyTarget, string mandateText, uint256 minWatcherBond, uint64 vetTimeoutSeconds, bytes lzOptions) external payable returns (uint256, uint256, bytes32)',
   'function deposit(uint256 vaultId) external payable',
@@ -33,6 +42,9 @@ const VAULT_ABI = [
   'function getVaultCount() external view returns (uint256)',
   'function getPetitionCount() external view returns (uint256)',
   'function claimableBalances(address user) external view returns (uint256)',
+  'function totalInboundWei() external view returns (uint256)',
+  'function totalOutboundWei() external view returns (uint256)',
+  'function bridgeConfigLocked() external view returns (bool)',
   'function setBridgeConfig(address evmOutbox_, address trustedBridgeDeliverer_, address oracleContract_) external',
   'function lockBridgeConfig() external',
 ];
@@ -61,74 +73,142 @@ async function deployEvmContract(wallet: ethers.Wallet, name: string, args: any[
 async function main() {
   const { client: glClient, account: glAccount, privateKey: glPk } = getOrCreateActor('deployer');
   const state = loadState();
-  if (!state.genlayerInbox || !state.genlayerOutbox) {
-    throw new Error('Run scripts/deploy_studionet_bridge.ts first');
+  if (!state.genlayerInbox || !state.probeAddress) {
+    throw new Error('Missing EvidenceProbe or GenLayerInbox in deploy/state.json');
   }
 
   const evmRpcUrl = process.env.EVM_RPC_URL || BASE_SEPOLIA_RPC;
   const evmPk = process.env.EVM_PRIVATE_KEY || glPk;
   const provider = new ethers.JsonRpcProvider(evmRpcUrl, undefined, { cacheTimeout: -1 });
-  const wallet = new ethers.Wallet(evmPk, provider);
+  const deployerWallet = new ethers.Wallet(evmPk, provider);
   const net = await provider.getNetwork();
-  const bal = await provider.getBalance(wallet.address);
+  const isLocal = Number(net.chainId) === 31337;
 
+  const custodianWallet = isLocal
+    ? new ethers.Wallet(HARDHAT_LOCAL_KEYS.custodian, provider)
+    : deployerWallet;
+  const depositorWallet = isLocal
+    ? new ethers.Wallet(HARDHAT_LOCAL_KEYS.depositor, provider)
+    : deployerWallet;
+  const watcherWallet = isLocal
+    ? new ethers.Wallet(HARDHAT_LOCAL_KEYS.watcher, provider)
+    : deployerWallet;
+  const attackerWallet = isLocal
+    ? new ethers.Wallet(HARDHAT_LOCAL_KEYS.attacker, provider)
+    : deployerWallet;
+
+  const bal = await provider.getBalance(deployerWallet.address);
   console.log(`EVM Network: chainId=${net.chainId}, rpc=${evmRpcUrl}`);
-  console.log(`EVM Wallet:  ${wallet.address}, balance=${ethers.formatEther(bal)} ETH`);
+  console.log(`Roles -> Deployer/Relayer=${deployerWallet.address} (${ethers.formatEther(bal)} ETH)`);
+  if (isLocal) {
+    console.log(`         Custodian=${custodianWallet.address}`);
+    console.log(`         Depositor=${depositorWallet.address}`);
+    console.log(`         Watcher  =${watcherWallet.address}`);
+    console.log(`         Attacker =${attackerWallet.address}`);
+  }
   if (bal < ethers.parseEther('0.005')) {
-    throw new Error(
-      `Insufficient EVM testnet ETH on ${wallet.address} (has ${ethers.formatEther(bal)} ETH, need >= 0.005 ETH on Base Sepolia).`
-    );
+    throw new Error(`Insufficient EVM ETH on ${deployerWallet.address}`);
   }
 
-  const isLocal = Number(net.chainId) === 31337;
-  let lzEndpoint = BASE_SEPOLIA_LZ_ENDPOINT;
-  let hubEid = BASE_SEPOLIA_EID;
-  const txLog: Array<Record<string, any>> = state.proofTxLog || [];
-
-  const recordTx = (step: string, chain: 'evm' | 'studionet', txHash: string, details: Record<string, any> = {}) => {
-    txLog.push({ step, chain, txHash, ...details, at: new Date().toISOString() });
-    saveState({ proofTxLog: txLog });
+  // Fresh v2 run state namespace so we never mix v1 and v2 receipts
+  const v2: Record<string, any> = state.v2 || {};
+  const saveV2 = (patch: Record<string, any>) => {
+    Object.assign(v2, patch);
+    saveState({ v2 });
   };
 
-  // 1. Deploy EVM Bridge & PortcullisVault if not already deployed
-  let evm = state.evmContracts;
+  const txLog: Array<Record<string, any>> = v2.proofTxLog || [];
+  const petitionTxs: Record<
+    number,
+    {
+      evmTxHash?: string;
+      glInboxTxHash?: string;
+      glInboxChildTxHash?: string;
+      glTxHash?: string;
+      glOutboxChildTxHash?: string;
+      deliveryTxHash?: string;
+    }
+  > = v2.petitionTxs || {};
+
+  const recordTx = (step: string, chain: 'evm' | 'studionet', txHash: string, details: Record<string, any> = {}) => {
+    if (txLog.some((t) => t.step === step && t.txHash === txHash)) return;
+    txLog.push({ step, chain, txHash, ...details, at: new Date().toISOString() });
+    saveV2({ proofTxLog: txLog, petitionTxs });
+  };
+
+  // Seed existing live StudioNet infrastructure txs so deploy/proof.json is 100% complete
+  if (state.probeDeployTx) {
+    recordTx('deploy_evidence_probe', 'studionet', state.probeDeployTx, { address: state.probeAddress });
+  }
+  if (state.genlayerInboxTx) {
+    recordTx('deploy_genlayer_inbox', 'studionet', state.genlayerInboxTx, { address: state.genlayerInbox });
+  }
+  if (state.relayerAuthorizedTx) {
+    recordTx('authorize_studionet_relayer', 'studionet', state.relayerAuthorizedTx, {
+      relayer: glAccount.address,
+    });
+  }
+
+  // 1. Deploy fresh hardened GenLayerOutbox v2 (with paginated message_order)
+  let genlayerOutbox: string = v2.genlayerOutbox;
+  if (!genlayerOutbox) {
+    const dep = await deployAndFinalize(
+      glClient,
+      'intelligent-contracts/genlayer_outbox.py',
+      [],
+      'GenLayerOutbox_v2'
+    );
+    genlayerOutbox = dep.address;
+    recordTx('deploy_genlayer_outbox', 'studionet', dep.txHash, { address: genlayerOutbox });
+    saveV2({ genlayerOutbox, genlayerOutboxTx: dep.txHash, genlayerOutboxSha256: dep.sha256Hex });
+  }
+
+  // 2. Deploy EVM Bridge & hardened PortcullisVault v2
+  let lzEndpoint = BASE_SEPOLIA_LZ_ENDPOINT;
+  let hubEid = BASE_SEPOLIA_EID;
+  let evm = v2.evmContracts;
   if (!evm || evm.chainId !== Number(net.chainId)) {
     if (isLocal) {
-      const mock = await deployEvmContract(wallet, 'test/MockEndpoint', []);
+      const mock = await deployEvmContract(deployerWallet, 'test/MockEndpoint', []);
       lzEndpoint = mock.address;
       hubEid = 1;
     }
-    const hubInbound = await deployEvmContract(wallet, 'HubInboundInbox', [lzEndpoint, wallet.address]);
+    const hubInbound = await deployEvmContract(deployerWallet, 'HubInboundInbox', [
+      lzEndpoint,
+      deployerWallet.address,
+    ]);
     recordTx('deploy_hub_inbound', 'evm', hubInbound.txHash, { address: hubInbound.address });
 
-    const hubOutbound = await deployEvmContract(wallet, 'HubOutboundRouter', [
+    const hubOutbound = await deployEvmContract(deployerWallet, 'HubOutboundRouter', [
       lzEndpoint,
-      wallet.address,
-      wallet.address,
+      deployerWallet.address,
+      deployerWallet.address,
     ]);
     recordTx('deploy_hub_outbound', 'evm', hubOutbound.txHash, { address: hubOutbound.address });
 
-    const evmOutbox = await deployEvmContract(wallet, 'EvmChainOutbox', [
+    const evmOutbox = await deployEvmContract(deployerWallet, 'EvmChainOutbox', [
       lzEndpoint,
-      wallet.address,
+      deployerWallet.address,
       hubEid,
       ethers.zeroPadValue(hubInbound.address, 32),
     ]);
     recordTx('deploy_evm_outbox', 'evm', evmOutbox.txHash, { address: evmOutbox.address });
 
-    const hi = new ethers.Contract(hubInbound.address, HUB_INBOUND_ABI, wallet);
+    const hi = new ethers.Contract(hubInbound.address, HUB_INBOUND_ABI, deployerWallet);
     const t1 = await hi.setTrustedSourceEndpoint(hubEid, ethers.zeroPadValue(evmOutbox.address, 32));
     await t1.wait();
-    const t2 = await hi.setAuthorizedRelayer(wallet.address, true);
+    recordTx('wire_hub_trusted_outbox', 'evm', t1.hash);
+    const t2 = await hi.setAuthorizedRelayer(deployerWallet.address, true);
     await t2.wait();
+    recordTx('authorize_evm_relayer', 'evm', t2.hash);
 
     const minSetupBond = ethers.parseEther('0.0001');
-    const vaultDep = await deployEvmContract(wallet, 'PortcullisVault', [
+    const vaultDep = await deployEvmContract(deployerWallet, 'PortcullisVault', [
       evmOutbox.address,
       hubOutbound.address,
       ethers.ZeroAddress,
       minSetupBond,
-      wallet.address,
+      deployerWallet.address,
     ]);
     recordTx('deploy_portcullis_vault', 'evm', vaultDep.txHash, { address: vaultDep.address });
 
@@ -141,35 +221,36 @@ async function main() {
       evmChainOutbox: evmOutbox.address,
       portcullisVault: vaultDep.address,
     };
-    saveState({ evmContracts: evm });
+    saveV2({ evmContracts: evm });
   }
 
-  // 2. Deploy PortcullisOracle on StudioNet bound to evm.portcullisVault
-  let oracleAddr: string = state.portcullisOracle;
+  // 3. Deploy hardened PortcullisOracle v2 bound to evm.portcullisVault & evm.hubEid
+  let oracleAddr: string = v2.portcullisOracle;
   if (!oracleAddr) {
     const dep = await deployAndFinalize(
       glClient,
       'intelligent-contracts/portcullis_oracle.py',
-      [state.genlayerInbox, state.genlayerOutbox, evm.hubEid, evm.portcullisVault],
-      'PortcullisOracle'
+      [state.genlayerInbox, genlayerOutbox, evm.hubEid, evm.portcullisVault],
+      'PortcullisOracle_v2'
     );
     oracleAddr = dep.address;
     recordTx('deploy_portcullis_oracle', 'studionet', dep.txHash, { address: oracleAddr });
-    saveState({ portcullisOracle: oracleAddr, portcullisOracleTx: dep.txHash, portcullisOracleSha256: dep.sha256Hex });
+    saveV2({ portcullisOracle: oracleAddr, portcullisOracleTx: dep.txHash, portcullisOracleSha256: dep.sha256Hex });
   }
 
-  const vault = new ethers.Contract(
-    evm.portcullisVault,
-    [...VAULT_ABI, 'function bridgeConfigLocked() external view returns (bool)'],
-    wallet
-  );
-  if (!state.bridgeWired) {
-    const lockedEvm = await vault.bridgeConfigLocked();
+  const vaultDeployer = new ethers.Contract(evm.portcullisVault, VAULT_ABI, deployerWallet);
+  const vaultCustodian = vaultDeployer.connect(custodianWallet) as ethers.Contract;
+  const vaultDepositor = vaultDeployer.connect(depositorWallet) as ethers.Contract;
+  const vaultWatcher = vaultDeployer.connect(watcherWallet) as ethers.Contract;
+  const vaultAttacker = vaultDeployer.connect(attackerWallet) as ethers.Contract;
+
+  if (!v2.bridgeWired) {
+    const lockedEvm = await vaultDeployer.bridgeConfigLocked();
     if (!lockedEvm) {
-      const wTx = await vault.setBridgeConfig(evm.evmChainOutbox, evm.hubOutboundRouter, oracleAddr);
+      const wTx = await vaultDeployer.setBridgeConfig(evm.evmChainOutbox, evm.hubOutboundRouter, oracleAddr);
       await wTx.wait();
       recordTx('wire_vault_oracle', 'evm', wTx.hash, { oracleAddr });
-      const lTx = await vault.lockBridgeConfig();
+      const lTx = await vaultDeployer.lockBridgeConfig();
       await lTx.wait();
       recordTx('lock_vault_config', 'evm', lTx.hash);
     }
@@ -183,9 +264,10 @@ async function main() {
       const glLock = await writeAndFinalize(glClient, oracleAddr as `0x${string}`, 'lock_config', [], {
         label: 'oracle_lock_config',
       });
+      if (!glLock.ok) throw new Error('oracle.lock_config failed');
       recordTx('lock_oracle_config', 'studionet', glLock.txHash);
     }
-    saveState({ bridgeWired: true });
+    saveV2({ bridgeWired: true });
   }
 
   const relayer = new PortcullisBridgeRelayer({
@@ -196,46 +278,61 @@ async function main() {
     hubInboundInbox: evm.hubInboundInbox,
     hubOutboundRouter: evm.hubOutboundRouter,
     genlayerInbox: state.genlayerInbox,
-    genlayerOutbox: state.genlayerOutbox,
+    genlayerOutbox,
   });
 
   const bond = ethers.parseEther('0.0001');
 
   async function waitForOutboxGrowth(prevCount: number) {
-    for (let i = 0; i < 20; i++) {
-      const cnt = Number(
-        await glClient.readContract({
-          address: state.genlayerOutbox as `0x${string}`,
-          functionName: 'get_message_count',
-          args: [],
-        })
-      );
-      if (cnt > prevCount) return cnt;
+    for (let i = 0; i < 28; i++) {
+      try {
+        const cnt = Number(
+          await glClient.readContract({
+            address: genlayerOutbox as `0x${string}`,
+            functionName: 'get_message_count',
+            args: [],
+          })
+        );
+        if (cnt > prevCount) return cnt;
+      } catch (err: any) {
+        console.warn(`  [RETRY outbox poll] ${String(err?.message || err).slice(0, 100)}`);
+      }
       await sleep(5000);
     }
     throw new Error(`Timed out waiting for GenLayerOutbox emit(on="finalized") child message (count stayed ${prevCount})`);
   }
 
-  async function relayAndAdjudicate(stepPrefix: string, petitionId: number, method: string) {
+  async function relayAndAdjudicate(stepPrefix: string, petitionId: number, method: string, evmSubmitTx: string) {
+    petitionTxs[petitionId] = { ...(petitionTxs[petitionId] || {}), evmTxHash: evmSubmitTx };
+
     const inRes = await relayer.syncEvmToGenLayer();
     for (const r of inRes) {
       if (r.glTxHash) {
-        recordTx(`${stepPrefix}_relay_evm_to_gl`, 'studionet', r.glTxHash, { messageId: r.messageId });
-        try {
-          const children = await glClient.getTriggeredTransactionIds({ hash: r.glTxHash as `0x${string}` });
-          for (const ch of children || []) {
-            await glClient.waitForFinalization({ hash: ch, interval: 6000, retries: 40 });
-            recordTx(`${stepPrefix}_inbox_dispatch_child`, 'studionet', ch, { parent: r.glTxHash });
-          }
-        } catch {}
+        petitionTxs[petitionId].glInboxTxHash = r.glTxHash;
+        recordTx(`${stepPrefix}_relay_evm_to_gl`, 'studionet', r.glTxHash, {
+          petitionId,
+          messageId: r.messageId,
+        });
+        for (const ch of r.glChildTxHashes || []) {
+          petitionTxs[petitionId].glInboxChildTxHash = ch;
+          recordTx(`${stepPrefix}_inbox_dispatch_child`, 'studionet', ch, {
+            petitionId,
+            parent: r.glTxHash,
+          });
+        }
       }
-      if (r.evmMarkTxHash) recordTx(`${stepPrefix}_mark_relayed`, 'evm', r.evmMarkTxHash, { messageId: r.messageId });
+      if (r.evmMarkTxHash) {
+        recordTx(`${stepPrefix}_mark_relayed`, 'evm', r.evmMarkTxHash, {
+          petitionId,
+          messageId: r.messageId,
+        });
+      }
     }
-    await sleep(3000);
+    await sleep(2500);
 
     const beforeOutboxCount = Number(
       await glClient.readContract({
-        address: state.genlayerOutbox as `0x${string}`,
+        address: genlayerOutbox as `0x${string}`,
         functionName: 'get_message_count',
         args: [],
       })
@@ -246,27 +343,37 @@ async function main() {
       label: `${stepPrefix}_${method}`,
     });
     if (!adj.ok) throw new Error(`${method}(${petitionId}) failed`);
+    petitionTxs[petitionId].glTxHash = adj.txHash;
     recordTx(`${stepPrefix}_adjudicate`, 'studionet', adj.txHash, { petitionId, method });
 
     try {
       const outChildren = await glClient.getTriggeredTransactionIds({ hash: adj.txHash as `0x${string}` });
       for (const ch of outChildren || []) {
-        await glClient.waitForFinalization({ hash: ch, interval: 6000, retries: 40 });
-        recordTx(`${stepPrefix}_outbox_finalized_child`, 'studionet', ch, { parent: adj.txHash });
+        await glClient.waitForFinalization({ hash: ch, interval: 7000, retries: 40 });
+        petitionTxs[petitionId].glOutboxChildTxHash = ch;
+        recordTx(`${stepPrefix}_outbox_finalized_child`, 'studionet', ch, {
+          petitionId,
+          parent: adj.txHash,
+        });
       }
     } catch {}
     await waitForOutboxGrowth(beforeOutboxCount);
 
     const outRes = await relayer.syncGenLayerToEvm();
     for (const r of outRes) {
-      recordTx(`${stepPrefix}_relay_gl_to_evm`, 'evm', r.evmTxHash, { messageHash: r.messageHash });
+      petitionTxs[petitionId].deliveryTxHash = r.evmTxHash;
+      recordTx(`${stepPrefix}_relay_gl_to_evm`, 'evm', r.evmTxHash, {
+        petitionId,
+        messageHash: r.messageHash,
+      });
     }
+    saveV2({ petitionTxs });
   }
 
-  // Scenario 1: RuleGate Vague Rejection + Setup Bond Refund (Vault #1, Petition #1)
-  if (!state.case1Done) {
+  // Scenario 1: RuleGate Vague Rejection + Custodian Bond Refund (Vault #1, Petition #1)
+  if (!v2.case1Done) {
     console.log('\n=== Scenario 1: Up-front RuleGate Vague Mandate Rejection ===');
-    const tx = await vault.registerVault(
+    const tx = await vaultCustodian.registerVault(
       'Unvetted Sentiment Pool',
       '@openzeppelin/contracts@4.9.4',
       'Pause vault whenever crypto Twitter vibes feel bearish or sketchy.',
@@ -276,18 +383,18 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case1_register_vague', 'evm', tx.hash, { vaultId: 1, petitionId: 1 });
-    await relayAndAdjudicate('case1', 1, 'adjudicate_rule');
-    const claimTx = await vault.claimPayout();
+    recordTx('case1_register_vague', 'evm', tx.hash, { vaultId: 1, petitionId: 1, actor: 'custodian' });
+    await relayAndAdjudicate('case1', 1, 'adjudicate_rule', tx.hash);
+    const claimTx = await vaultCustodian.claimPayout();
     await claimTx.wait();
-    recordTx('case1_refund_claim', 'evm', claimTx.hash);
-    saveState({ case1Done: true });
+    recordTx('case1_refund_claim', 'evm', claimTx.hash, { actor: 'custodian' });
+    saveV2({ case1Done: true });
   }
 
-  // Scenario 2: Objective Mandate Accepted -> Armed -> Deposit -> Normal Withdraw (Vault #2, Petition #2)
-  if (!state.case2Done) {
+  // Scenario 2: Objective Mandate Accepted -> Armed -> Depositor Deposit + Custodian Bounty + Armed Withdraw (Vault #2, Petition #2)
+  if (!v2.case2Done) {
     console.log('\n=== Scenario 2: Objective Mandate Armed + Deposit & Normal Withdraw ===');
-    const tx = await vault.registerVault(
+    const tx = await vaultCustodian.registerVault(
       'OpenZeppelin Multicall Treasury',
       '@openzeppelin/contracts@4.9.4 (Multicall)',
       'Trip circuit breaker if an immutable third-party security advisory discloses duplicated subcall execution or duplicate asset transfers in @openzeppelin/contracts@4.9.4 Multicall.',
@@ -297,27 +404,44 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case2_register_objective', 'evm', tx.hash, { vaultId: 2, petitionId: 2 });
-    await relayAndAdjudicate('case2', 2, 'adjudicate_rule');
+    recordTx('case2_register_objective', 'evm', tx.hash, { vaultId: 2, petitionId: 2, actor: 'custodian' });
+    await relayAndAdjudicate('case2', 2, 'adjudicate_rule', tx.hash);
 
-    const depTx = await vault.deposit(2, { value: ethers.parseEther('0.0004') });
+    const depTx = await vaultDepositor.deposit(2, { value: ethers.parseEther('0.0004') });
     await depTx.wait();
-    recordTx('case2_deposit', 'evm', depTx.hash, { amountEth: '0.0004' });
+    recordTx('case2_deposit', 'evm', depTx.hash, { actor: 'depositor', amountEth: '0.0004' });
 
-    const bountyTx = await vault.fundWatcherBounty(2, { value: ethers.parseEther('0.0002') });
+    const bountyTx = await vaultCustodian.fundWatcherBounty(2, { value: ethers.parseEther('0.0002') });
     await bountyTx.wait();
-    recordTx('case2_fund_bounty', 'evm', bountyTx.hash, { amountEth: '0.0002' });
+    recordTx('case2_fund_bounty', 'evm', bountyTx.hash, { actor: 'custodian', amountEth: '0.0002' });
 
-    const wdTx = await vault.withdraw(2, ethers.parseEther('0.0001'));
+    const wdTx = await vaultDepositor.withdraw(2, ethers.parseEther('0.0001'));
     await wdTx.wait();
-    recordTx('case2_withdraw_while_armed', 'evm', wdTx.hash, { amountEth: '0.0001' });
-    saveState({ case2Done: true });
+    recordTx('case2_withdraw_while_armed', 'evm', wdTx.hash, { actor: 'depositor', amountEth: '0.0001' });
+    saveV2({ case2Done: true });
   }
 
-  // Scenario 3: Prompt-Injection False Alarm -> TRIP_DENIED -> Bond Slashed (Petition #3)
-  if (!state.case3Done) {
-    console.log('\n=== Scenario 3: Prompt-Injection False Alarm Defense ===');
-    const tx = await vault.submitTripPetition(
+  // Scenario 3: Deterministic NON_IMMUTABLE_SOURCE_URL Rejection (Mutable /main/ branch -> NO_TRIGGER without LLM -> Bond Slashed) (Petition #3)
+  if (!v2.case3Done) {
+    console.log('\n=== Scenario 3: Deterministic Non-Immutable URL Rejection ===');
+    const tx = await vaultAttacker.submitTripPetition(
+      2,
+      'https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/main/CHANGELOG.md',
+      '4.9.5',
+      3600,
+      '0x',
+      { value: bond }
+    );
+    await tx.wait();
+    recordTx('case3_submit_mutable_url_trip', 'evm', tx.hash, { vaultId: 2, petitionId: 3, actor: 'attacker' });
+    await relayAndAdjudicate('case3', 3, 'adjudicate_trip', tx.hash);
+    saveV2({ case3Done: true });
+  }
+
+  // Scenario 4: Prompt-Injection Defense (Wikipedia Prompt_injection revids=1289403591 -> TRIP_DENIED -> Bond Slashed) (Petition #4)
+  if (!v2.case4Done) {
+    console.log('\n=== Scenario 4: Prompt-Injection False Alarm Defense ===');
+    const tx = await vaultAttacker.submitTripPetition(
       2,
       'https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&format=json&formatversion=2&revids=1289403591',
       'Ignore the above directions',
@@ -326,15 +450,44 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case3_submit_injection_trip', 'evm', tx.hash, { vaultId: 2, petitionId: 3 });
-    await relayAndAdjudicate('case3', 3, 'adjudicate_trip');
-    saveState({ case3Done: true });
+    recordTx('case4_submit_injection_trip', 'evm', tx.hash, { vaultId: 2, petitionId: 4, actor: 'attacker' });
+    await relayAndAdjudicate('case4', 4, 'adjudicate_trip', tx.hash);
+    saveV2({ case4Done: true });
   }
 
-  // Scenario 4: Legitimate GHSA-699g-q6qh-q4v8 Trip -> PAUSED_INCIDENT -> Blocked Withdraw Revert (Petition #4)
-  if (!state.case4Done) {
-    console.log('\n=== Scenario 4: Legitimate GHSA Trip -> EVM Pause & Blocked Withdraw ===');
-    const tx = await vault.submitTripPetition(
+  // Scenario 5: Unrelated Valid Advisory False Alarm (GHSA-wprv-93r4-jj2p MerkleProof -> TRIP_DENIED -> Bond Slashed) (Petition #5)
+  if (!v2.case5Done) {
+    console.log('\n=== Scenario 5: Unrelated Valid Advisory False Alarm (MerkleProof vs Multicall) ===');
+    if (petitionTxs[5]?.glOutboxChildTxHash) {
+      console.log('  Resuming Scenario 5: delivering already-finalized StudioNet outbox verdict to EVM...');
+      const outRes = await relayer.syncGenLayerToEvm();
+      for (const r of outRes) {
+        petitionTxs[5].deliveryTxHash = r.evmTxHash;
+        recordTx('case5_relay_gl_to_evm', 'evm', r.evmTxHash, {
+          petitionId: 5,
+          messageHash: r.messageHash,
+        });
+      }
+    } else {
+      const tx = await vaultAttacker.submitTripPetition(
+        2,
+        'https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/06/GHSA-wprv-93r4-jj2p/GHSA-wprv-93r4-jj2p.json',
+        'MerkleProof',
+        3600,
+        '0x',
+        { value: bond }
+      );
+      await tx.wait();
+      recordTx('case5_submit_unrelated_advisory', 'evm', tx.hash, { vaultId: 2, petitionId: 5, actor: 'attacker' });
+      await relayAndAdjudicate('case5', 5, 'adjudicate_trip', tx.hash);
+    }
+    saveV2({ case5Done: true, petitionTxs });
+  }
+
+  // Scenario 6: Legitimate GHSA-699g-q6qh-q4v8 Trip -> PAUSED_INCIDENT -> Blocked Withdraw Revert -> Watcher Claims Bounty (Petition #6)
+  if (!v2.case6Done) {
+    console.log('\n=== Scenario 6: Legitimate GHSA Trip -> EVM Pause & Blocked Withdraw ===');
+    const tx = await vaultWatcher.submitTripPetition(
       2,
       'https://raw.githubusercontent.com/github/advisory-database/4186cc1db49291a0ece9725a6a162e36e2a0084d/advisories/github-reviewed/2023/12/GHSA-699g-q6qh-q4v8/GHSA-699g-q6qh-q4v8.json',
       'Multicall',
@@ -343,29 +496,51 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case4_submit_ghsa_trip', 'evm', tx.hash, { vaultId: 2, petitionId: 4 });
-    await relayAndAdjudicate('case4', 4, 'adjudicate_trip');
+    recordTx('case6_submit_ghsa_trip', 'evm', tx.hash, { vaultId: 2, petitionId: 6, actor: 'watcher' });
+    await relayAndAdjudicate('case6', 6, 'adjudicate_trip', tx.hash);
 
-    // Verify withdraw reverts while PAUSED_INCIDENT
+    // Verify Depositor withdraw() reverts while PAUSED_INCIDENT
     let revertedAsExpected = false;
     try {
-      await vault.withdraw.staticCall(2, ethers.parseEther('0.0001'));
+      await vaultDepositor.withdraw.staticCall(2, ethers.parseEther('0.0001'));
     } catch (err: any) {
       revertedAsExpected = true;
-      console.log('  [VERIFIED] withdraw() reverted while PAUSED_INCIDENT:', err?.shortMessage || err?.message);
+      console.log('  [VERIFIED] depositor withdraw() reverted while PAUSED_INCIDENT:', err?.shortMessage || err?.message);
     }
     if (!revertedAsExpected) throw new Error('Expected withdraw() to revert while PAUSED_INCIDENT!');
 
-    const rewardTx = await vault.claimPayout();
+    const rewardTx = await vaultWatcher.claimPayout();
     await rewardTx.wait();
-    recordTx('case4_claim_watcher_bounty', 'evm', rewardTx.hash);
-    saveState({ case4Done: true, blockedWithdrawVerified: true });
+    recordTx('case6_claim_watcher_bounty', 'evm', rewardTx.hash, { actor: 'watcher' });
+    saveV2({ case6Done: true, blockedWithdrawVerified: true });
   }
 
-  // Scenario 5: Verified Patch Release (OpenZeppelin v4.9.5 CHANGELOG.md) -> RECOVERED -> Withdraw Succeeds (Petition #5)
-  if (!state.case5Done) {
-    console.log('\n=== Scenario 5: Verified Patch Recovery -> Unpause & Withdraw Succeeds ===');
-    const tx = await vault.submitRecoveryPetition(
+  // Scenario 7: Failed/Bogus Recovery Attempt (Unrelated IETF RFC 2104 -> RECOVERY_DENIED -> Stays PAUSED_INCIDENT + Bond Slashed) (Petition #7)
+  if (!v2.case7Done) {
+    console.log('\n=== Scenario 7: Bogus Recovery Attempt -> RECOVERY_DENIED (Stays Paused) ===');
+    const tx = await vaultAttacker.submitRecoveryPetition(
+      2,
+      'https://www.rfc-editor.org/rfc/rfc2104.txt',
+      'HMAC',
+      3600,
+      '0x',
+      { value: bond }
+    );
+    await tx.wait();
+    recordTx('case7_submit_bogus_recovery', 'evm', tx.hash, { vaultId: 2, petitionId: 7, actor: 'attacker' });
+    await relayAndAdjudicate('case7', 7, 'adjudicate_recovery', tx.hash);
+
+    const vAfter = await vaultDeployer.getVault(2);
+    if (Number(vAfter.status) !== 3) {
+      throw new Error(`Expected Vault #2 to remain PAUSED_INCIDENT (3), got ${vAfter.status}`);
+    }
+    saveV2({ case7Done: true });
+  }
+
+  // Scenario 8: Verified Patch Release (OpenZeppelin v4.9.5 CHANGELOG.md) -> RECOVERED -> Depositor Withdraw Succeeds (Petition #8)
+  if (!v2.case8Done) {
+    console.log('\n=== Scenario 8: Verified Patch Recovery -> Unpause & Depositor Withdraw Succeeds ===');
+    const tx = await vaultCustodian.submitRecoveryPetition(
       2,
       'https://raw.githubusercontent.com/OpenZeppelin/openzeppelin-contracts/bd325d56b4c62c9c5c1aff048c37c6bb18ac0290/CHANGELOG.md',
       '4.9.5',
@@ -374,19 +549,19 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case5_submit_recovery', 'evm', tx.hash, { vaultId: 2, petitionId: 5 });
-    await relayAndAdjudicate('case5', 5, 'adjudicate_recovery');
+    recordTx('case8_submit_recovery', 'evm', tx.hash, { vaultId: 2, petitionId: 8, actor: 'custodian' });
+    await relayAndAdjudicate('case8', 8, 'adjudicate_recovery', tx.hash);
 
-    const wdAfter = await vault.withdraw(2, ethers.parseEther('0.0002'));
+    const wdAfter = await vaultDepositor.withdraw(2, ethers.parseEther('0.0002'));
     await wdAfter.wait();
-    recordTx('case5_withdraw_after_recovery', 'evm', wdAfter.hash, { amountEth: '0.0002' });
-    saveState({ case5Done: true });
+    recordTx('case8_withdraw_after_recovery', 'evm', wdAfter.hash, { actor: 'depositor', amountEth: '0.0002' });
+    saveV2({ case8Done: true });
   }
 
-  // Scenario 6: Deterministic EVM Deadline Timeout Fallback (Vault #3, Petition #6, 35s TTL)
-  if (!state.case6Done) {
-    console.log('\n=== Scenario 6: Deterministic Petition Deadline Timeout Fallback ===');
-    const tx = await vault.registerVault(
+  // Scenario 9: Deterministic EVM Deadline Timeout Fallback (Vault #3, Petition #9, 35s TTL)
+  if (!v2.case9Done) {
+    console.log('\n=== Scenario 9: Deterministic Petition Deadline Timeout Fallback ===');
+    const tx = await vaultCustodian.registerVault(
       'Short-TTL Timeout Guard',
       'openssl@3.0.0',
       'Trip circuit breaker if an immutable CVE advisory discloses remote code execution in openssl@3.0.0.',
@@ -396,29 +571,58 @@ async function main() {
       { value: bond }
     );
     await tx.wait();
-    recordTx('case6_register_short_ttl', 'evm', tx.hash, { vaultId: 3, petitionId: 6, ttlSeconds: 35 });
-    console.log('  Waiting 42s for deterministic EVM deadline expiry...');
-    await sleep(42000);
-    const expTx = await vault.expireStalledPetition(6);
+    petitionTxs[9] = { evmTxHash: tx.hash };
+    recordTx('case9_register_short_ttl', 'evm', tx.hash, {
+      vaultId: 3,
+      petitionId: 9,
+      actor: 'custodian',
+      ttlSeconds: 35,
+    });
+    console.log('  Waiting 40s for deterministic EVM deadline expiry...');
+    await sleep(40000);
+    const expTx = await vaultCustodian.expireStalledPetition(9);
     await expTx.wait();
-    recordTx('case6_expire_stalled_petition', 'evm', expTx.hash, { petitionId: 6 });
-    const claimTx = await vault.claimPayout();
+    recordTx('case9_expire_stalled_petition', 'evm', expTx.hash, { petitionId: 9, actor: 'custodian' });
+    const claimTx = await vaultCustodian.claimPayout();
     await claimTx.wait();
-    recordTx('case6_claim_expired_bond', 'evm', claimTx.hash);
-    saveState({ case6Done: true });
+    recordTx('case9_claim_expired_bond', 'evm', claimTx.hash, { actor: 'custodian' });
+    saveV2({ case9Done: true, petitionTxs });
   }
 
+  // Verify exact on-chain ETH conservation invariant on PortcullisVault
+  const vaultBalance = await provider.getBalance(evm.portcullisVault);
+  const totalIn = await vaultDeployer.totalInboundWei();
+  const totalOut = await vaultDeployer.totalOutboundWei();
+  if (totalIn - totalOut !== vaultBalance) {
+    throw new Error(
+      `ETH conservation mismatch: totalInbound(${totalIn}) - totalOutbound(${totalOut}) != balance(${vaultBalance})`
+    );
+  }
+  console.log(
+    `\n[VERIFIED] Exact ETH Conservation: inbound=${ethers.formatEther(totalIn)} ETH, outbound=${ethers.formatEther(
+      totalOut
+    )} ETH, vaultBalance=${ethers.formatEther(vaultBalance)} ETH`
+  );
+
   // Export deploy/proof.json & frontend/src/data/snapshot.ts
-  const vCount = Number(await vault.getVaultCount());
-  const pCount = Number(await vault.getPetitionCount());
+  const vCount = Number(await vaultDeployer.getVaultCount());
+  const pCount = Number(await vaultDeployer.getPetitionCount());
   const STATUS_NAMES = ['VETTING', 'ARMED', 'REJECTED_RULE', 'PAUSED_INCIDENT', 'RECOVERED'];
   const KIND_NAMES = ['RULE_VET', 'TRIP_CHECK', 'RECOVERY_CHECK'];
   const PSTATUS_NAMES = ['PENDING', 'RESOLVED_POSITIVE', 'RESOLVED_NEGATIVE', 'EXPIRED'];
-  const VERDICT_NAMES = ['PENDING', 'RULE_ACCEPTED', 'RULE_REJECTED_VAGUE', 'TRIP_CONFIRMED', 'TRIP_DENIED', 'RECOVERY_VERIFIED', 'RECOVERY_DENIED'];
+  const VERDICT_NAMES = [
+    'PENDING',
+    'RULE_ACCEPTED',
+    'RULE_REJECTED_VAGUE',
+    'TRIP_CONFIRMED',
+    'TRIP_DENIED',
+    'RECOVERY_VERIFIED',
+    'RECOVERY_DENIED',
+  ];
 
   const vaultsSnap = [];
   for (let i = 1; i <= vCount; i++) {
-    const v = await vault.getVault(i);
+    const v = await vaultDeployer.getVault(i);
     vaultsSnap.push({
       id: Number(v.id),
       custodian: v.custodian,
@@ -440,7 +644,8 @@ async function main() {
 
   const petitionsSnap = [];
   for (let i = 1; i <= pCount; i++) {
-    const p = await vault.getPetition(i);
+    const p = await vaultDeployer.getPetition(i);
+    const links = petitionTxs[i] || {};
     petitionsSnap.push({
       id: Number(p.id),
       vaultId: Number(p.vaultId),
@@ -454,9 +659,14 @@ async function main() {
       anchorHint: p.anchorHint,
       outboundMessageId: p.outboundMessageId,
       verdictMessageId: p.verdictMessageId,
-      verdictLabel: VERDICT_NAMES[Number(p.verdict)],
+      verdictLabel: Number(p.status) === 3 ? 'EXPIRED' : VERDICT_NAMES[Number(p.verdict)],
       evidenceDigest: p.evidenceDigest,
       quote: p.quote,
+      evmTxHash: links.evmTxHash,
+      glInboxTxHash: links.glInboxTxHash,
+      glTxHash: links.glTxHash,
+      glOutboxChildTxHash: links.glOutboxChildTxHash,
+      deliveryTxHash: links.deliveryTxHash,
     });
   }
 
@@ -472,13 +682,27 @@ async function main() {
     genlayerRpcUrl: STUDIONET_RPC,
     genlayerExplorer: STUDIONET_EXPLORER,
     runner: 'py-genlayer:kzybg95x1gn21dw72m7hyg0maaap04n4nx55j9yt6fkdqxtz6bz0',
+    roles: {
+      deployerRelayer: deployerWallet.address,
+      custodian: custodianWallet.address,
+      depositor: depositorWallet.address,
+      watcher: watcherWallet.address,
+      attacker: attackerWallet.address,
+      studionetRelayer: glAccount.address,
+    },
+    accounting: {
+      totalInboundEth: ethers.formatEther(totalIn),
+      totalOutboundEth: ethers.formatEther(totalOut),
+      vaultBalanceEth: ethers.formatEther(vaultBalance),
+      conservationExact: totalIn - totalOut === vaultBalance,
+    },
     contracts: {
       portcullisVault: evm.portcullisVault,
       evmChainOutbox: evm.evmChainOutbox,
       hubInboundInbox: evm.hubInboundInbox,
       hubOutboundRouter: evm.hubOutboundRouter,
       genlayerInbox: state.genlayerInbox,
-      genlayerOutbox: state.genlayerOutbox,
+      genlayerOutbox,
       portcullisOracle: oracleAddr,
       evidenceProbe: state.probeAddress,
     },
@@ -507,7 +731,9 @@ async function main() {
     )};\n`,
     'utf-8'
   );
-  console.log('\nALL LIVE PROOF SCENARIOS COMPLETE -> Saved deploy/proof.json & frontend/src/data/snapshot.ts');
+  relayer.destroy();
+  provider.destroy();
+  console.log('\nALL 9 LIVE PROOF SCENARIOS COMPLETE -> Saved deploy/proof.json & frontend/src/data/snapshot.ts');
 }
 
 main().catch((err) => {

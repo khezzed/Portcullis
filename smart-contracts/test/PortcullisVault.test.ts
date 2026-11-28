@@ -279,4 +279,78 @@ describe("PortcullisVault + Canonical Bridge Flow", function () {
       )
     ).to.be.revertedWithCustomError(vault, "InvalidBridgeDeliverer");
   });
+
+  it("handles RECOVERY_DENIED (slashes bond, stays PAUSED_INCIDENT), blocks bounty on REJECTED_RULE, bounds-checks verdicts, and preserves exact ETH conservation", async function () {
+    // 1. Register Vault #1 with vague rule -> REJECTED_RULE
+    await vault
+      .connect(custodian)
+      .registerVault("Rejected Vault", "pkg@1.0", "Vibes", MIN_WATCHER_BOND, 300, "0x", {
+        value: MIN_SETUP_BOND,
+      });
+    await deliverGenLayerVerdict("v1-reject", 1, 2, "SUBJECTIVE_CRITERIA");
+    await expect(
+      vault.connect(custodian).fundWatcherBounty(1, { value: ethers.parseEther("0.01") })
+    ).to.be.revertedWithCustomError(vault, "VaultRejectedRule");
+
+    // 2. Register Vault #2 -> ARMED -> TRIP_CONFIRMED -> PAUSED_INCIDENT
+    await vault
+      .connect(custodian)
+      .registerVault(
+        "Conservation Guard",
+        "@openzeppelin/contracts@4.9.4",
+        "Trip on Multicall duplicate subcall vulnerability.",
+        MIN_WATCHER_BOND,
+        600,
+        "0x",
+        { value: MIN_SETUP_BOND }
+      );
+    await deliverGenLayerVerdict("v2-accept", 2, 1, "OBJECTIVE_POLICY");
+    await vault.connect(depositor).deposit(2, { value: ethers.parseEther("0.02") });
+
+    await vault
+      .connect(watcher)
+      .submitTripPetition(2, "https://www.rfc-editor.org/rfc/rfc2104.txt", "HMAC", 600, "0x", {
+        value: MIN_WATCHER_BOND,
+      });
+
+    // Out-of-range verdict code (> 6) must revert cleanly with InvalidVerdictForPetition, NOT Panic 0x21
+    await expect(deliverGenLayerVerdict("v2-bad-verdict", 3, 99, "bad")).to.be.revertedWithCustomError(
+      vault,
+      "InvalidVerdictForPetition"
+    );
+
+    await deliverGenLayerVerdict("v2-trip", 3, 3, "confirmed quote");
+    expect((await vault.getVault(2)).status).to.equal(3); // PAUSED_INCIDENT
+
+    // 3. Failed recovery -> RECOVERY_DENIED (code 6) -> stays PAUSED_INCIDENT & slashes bond to watcherBountyPool
+    await vault
+      .connect(attacker)
+      .submitRecoveryPetition(2, "https://www.rfc-editor.org/rfc/rfc2104.txt", "HMAC", 600, "0x", {
+        value: MIN_WATCHER_BOND,
+      });
+    await deliverGenLayerVerdict("v2-rec-denied", 4, 6, "MITIGATION_INCOMPLETE");
+    const v2 = await vault.getVault(2);
+    expect(v2.status).to.equal(3); // Still PAUSED_INCIDENT
+    expect(v2.watcherBountyPool).to.equal(MIN_WATCHER_BOND);
+    expect((await vault.getPetition(4)).status).to.equal(2); // RESOLVED_NEGATIVE
+
+    // 4. EvmChainOutbox rejects non-zero msg.value in local hub mode
+    await expect(
+      evmOutbox.connect(attacker).sendToGenLayer(oracleAddr, "0x1234", "0x", { value: 1n })
+    ).to.be.revertedWith("EvmChainOutbox: unexpected fee on local hub");
+
+    // 5. PortcullisVault receive() accepts LayerZero excess-fee refunds & updates conservation telemetry
+    await owner.sendTransaction({ to: await vault.getAddress(), value: ethers.parseEther("0.0005") });
+
+    // 6. HubInboundInbox pagination works cleanly
+    const [pageIds, , nextOff] = await hubInbound.getPendingMessagesPage(0, 2);
+    expect(pageIds.length).to.equal(2);
+    expect(nextOff).to.equal(2);
+
+    // 7. Exact ETH conservation invariant: totalInboundWei - totalOutboundWei == contract balance
+    const contractBal = await ethers.provider.getBalance(await vault.getAddress());
+    const inbound = await vault.totalInboundWei();
+    const outbound = await vault.totalOutboundWei();
+    expect(inbound - outbound).to.equal(contractBal);
+  });
 });

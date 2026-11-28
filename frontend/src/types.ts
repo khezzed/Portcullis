@@ -43,8 +43,27 @@ export interface PetitionRecord {
   evidenceDigest: string;
   quote: string;
   evmTxHash?: string;
+  glInboxTxHash?: string;
   glTxHash?: string;
+  glOutboxChildTxHash?: string;
   deliveryTxHash?: string;
+}
+
+export interface StudioNetPetitionLive {
+  petitionId: number;
+  status: string;
+  verdictLabel: string;
+  sliceSha256: string;
+  verbatimQuote: string;
+  outboundDispatched: boolean;
+}
+
+export interface StudioNetLiveState {
+  reachable: boolean;
+  configLocked: boolean;
+  petitionCount: number;
+  outboxMessageCount: number;
+  petitionsById: Record<number, StudioNetPetitionLive>;
 }
 
 export interface DeploymentConfig {

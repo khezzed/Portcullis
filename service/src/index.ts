@@ -22,16 +22,28 @@ async function main() {
     genlayerOutbox: req("GENLAYER_OUTBOX_ADDRESS"),
   });
 
+  let running = false;
   const cycle = async () => {
-    const inRes = await relayer.syncEvmToGenLayer();
-    const outRes = await relayer.syncGenLayerToEvm();
-    console.log(
-      `[Portcullis Relay] EVM->GL relayed=${inRes.length}, GL->EVM relayed=${outRes.length}`
-    );
+    if (running) return;
+    running = true;
+    try {
+      const inRes = await relayer.syncEvmToGenLayer();
+      const outRes = await relayer.syncGenLayerToEvm();
+      console.log(
+        `[Portcullis Relay] EVM->GL relayed=${inRes.length}, GL->EVM relayed=${outRes.length}`
+      );
+    } catch (err) {
+      console.error("[Portcullis Relay] Cycle error:", err);
+      if (once) throw err;
+    } finally {
+      running = false;
+    }
   };
 
   await cycle();
-  if (!once) {
+  if (once) {
+    relayer.destroy();
+  } else {
     setInterval(cycle, Number(process.env.RELAY_INTERVAL_MS || "30000"));
   }
 }

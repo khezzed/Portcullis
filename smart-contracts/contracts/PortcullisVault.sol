@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.20;
+pragma solidity ^0.8.24;
 
 import {Ownable} from "@openzeppelin/contracts/access/Ownable.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
@@ -34,6 +34,11 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
     uint32 public constant GENLAYER_SOURCE_EID = 61998;
     uint64 public constant MIN_TIMEOUT_SECONDS = 30;
     uint64 public constant MAX_TIMEOUT_SECONDS = 30 days;
+    uint256 public constant MAX_NAME_BYTES = 128;
+    uint256 public constant MAX_DEPENDENCY_BYTES = 160;
+    uint256 public constant MAX_MANDATE_BYTES = 1024;
+    uint256 public constant MAX_URL_BYTES = 420;
+    uint256 public constant MAX_ANCHOR_BYTES = 120;
 
     enum VaultStatus {
         VETTING,
@@ -136,6 +141,8 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
     error InsufficientDepositBalance(uint256 requested, uint256 available);
     error InvalidTimeout(uint64 timeoutSeconds);
     error EmptyInput(string field);
+    error InputTooLong(string field, uint256 length, uint256 maxAllowed);
+    error VaultRejectedRule(uint256 vaultId);
     error PetitionNotFound(uint256 petitionId);
     error PetitionNotPending(uint256 petitionId, PetitionStatus status);
     error PetitionDeadlineNotReached(uint64 deadline, uint64 current);
@@ -219,6 +226,11 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
         emit BridgeConfigLocked();
     }
 
+    /// @notice Accepts LayerZero excess-fee refunds or direct native transfers.
+    receive() external payable {
+        totalInboundWei += msg.value;
+    }
+
     function registerVault(
         string calldata name,
         string calldata dependencyTarget,
@@ -228,8 +240,15 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
         bytes calldata lzOptions
     ) external payable nonReentrant returns (uint256 vaultId, uint256 petitionId, bytes32 outboundMessageId) {
         if (bytes(name).length == 0) revert EmptyInput("name");
+        if (bytes(name).length > MAX_NAME_BYTES) revert InputTooLong("name", bytes(name).length, MAX_NAME_BYTES);
         if (bytes(dependencyTarget).length == 0) revert EmptyInput("dependencyTarget");
+        if (bytes(dependencyTarget).length > MAX_DEPENDENCY_BYTES) {
+            revert InputTooLong("dependencyTarget", bytes(dependencyTarget).length, MAX_DEPENDENCY_BYTES);
+        }
         if (bytes(mandateText).length == 0) revert EmptyInput("mandateText");
+        if (bytes(mandateText).length > MAX_MANDATE_BYTES) {
+            revert InputTooLong("mandateText", bytes(mandateText).length, MAX_MANDATE_BYTES);
+        }
         if (vetTimeoutSeconds < MIN_TIMEOUT_SECONDS || vetTimeoutSeconds > MAX_TIMEOUT_SECONDS) {
             revert InvalidTimeout(vetTimeoutSeconds);
         }
@@ -277,8 +296,6 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             createdAt: nowTs
         });
 
-        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
-
         _petitions[petitionId] = Petition({
             id: petitionId,
             vaultId: vaultId,
@@ -290,12 +307,15 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             deadline: deadline,
             evidenceUrl: "",
             anchorHint: "",
-            outboundMessageId: outboundMessageId,
+            outboundMessageId: bytes32(0),
             verdictMessageId: bytes32(0),
             verdict: VerdictCode.NONE,
             evidenceDigest: bytes32(0),
             quote: ""
         });
+
+        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
+        _petitions[petitionId].outboundMessageId = outboundMessageId;
 
         emit VaultRegistered(vaultId, petitionId, msg.sender, name, dependencyTarget, mandateHash, outboundMessageId);
         emit PetitionSubmitted(
@@ -325,6 +345,9 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
 
     function fundWatcherBounty(uint256 vaultId) external payable nonReentrant {
         Vault storage v = _requireVault(vaultId);
+        if (v.status == VaultStatus.REJECTED_RULE) {
+            revert VaultRejectedRule(vaultId);
+        }
         require(msg.value > 0, "PortcullisVault: zero bounty");
         v.watcherBountyPool += msg.value;
         totalInboundWei += msg.value;
@@ -365,6 +388,12 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             revert VaultNotArmed(vaultId, v.status);
         }
         if (bytes(evidenceUrl).length == 0) revert EmptyInput("evidenceUrl");
+        if (bytes(evidenceUrl).length > MAX_URL_BYTES) {
+            revert InputTooLong("evidenceUrl", bytes(evidenceUrl).length, MAX_URL_BYTES);
+        }
+        if (bytes(anchorHint).length > MAX_ANCHOR_BYTES) {
+            revert InputTooLong("anchorHint", bytes(anchorHint).length, MAX_ANCHOR_BYTES);
+        }
         if (timeoutSeconds < MIN_TIMEOUT_SECONDS || timeoutSeconds > MAX_TIMEOUT_SECONDS) {
             revert InvalidTimeout(timeoutSeconds);
         }
@@ -389,8 +418,6 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
         uint64 nowTs = uint64(block.timestamp);
         uint64 deadline = nowTs + timeoutSeconds;
 
-        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
-
         _petitions[petitionId] = Petition({
             id: petitionId,
             vaultId: vaultId,
@@ -402,12 +429,15 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             deadline: deadline,
             evidenceUrl: evidenceUrl,
             anchorHint: anchorHint,
-            outboundMessageId: outboundMessageId,
+            outboundMessageId: bytes32(0),
             verdictMessageId: bytes32(0),
             verdict: VerdictCode.NONE,
             evidenceDigest: bytes32(0),
             quote: ""
         });
+
+        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
+        _petitions[petitionId].outboundMessageId = outboundMessageId;
 
         emit PetitionSubmitted(
             petitionId,
@@ -433,6 +463,12 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             revert VaultNotPaused(vaultId, v.status);
         }
         if (bytes(evidenceUrl).length == 0) revert EmptyInput("evidenceUrl");
+        if (bytes(evidenceUrl).length > MAX_URL_BYTES) {
+            revert InputTooLong("evidenceUrl", bytes(evidenceUrl).length, MAX_URL_BYTES);
+        }
+        if (bytes(anchorHint).length > MAX_ANCHOR_BYTES) {
+            revert InputTooLong("anchorHint", bytes(anchorHint).length, MAX_ANCHOR_BYTES);
+        }
         if (timeoutSeconds < MIN_TIMEOUT_SECONDS || timeoutSeconds > MAX_TIMEOUT_SECONDS) {
             revert InvalidTimeout(timeoutSeconds);
         }
@@ -457,8 +493,6 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
         uint64 nowTs = uint64(block.timestamp);
         uint64 deadline = nowTs + timeoutSeconds;
 
-        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
-
         _petitions[petitionId] = Petition({
             id: petitionId,
             vaultId: vaultId,
@@ -470,12 +504,15 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
             deadline: deadline,
             evidenceUrl: evidenceUrl,
             anchorHint: anchorHint,
-            outboundMessageId: outboundMessageId,
+            outboundMessageId: bytes32(0),
             verdictMessageId: bytes32(0),
             verdict: VerdictCode.NONE,
             evidenceDigest: bytes32(0),
             quote: ""
         });
+
+        outboundMessageId = evmOutbox.sendToGenLayer{value: lzFee}(oracleContract, payload, lzOptions);
+        _petitions[petitionId].outboundMessageId = outboundMessageId;
 
         emit PetitionSubmitted(
             petitionId,
@@ -512,6 +549,9 @@ contract PortcullisVault is IBridgeMessageReceiver, Ownable, ReentrancyGuard {
         }
 
         Vault storage v = _vaults[p.vaultId];
+        if (verdictRaw == 0 || verdictRaw > uint8(VerdictCode.RECOVERY_DENIED)) {
+            revert InvalidVerdictForPetition(p.kind, verdictRaw);
+        }
         VerdictCode verdict = VerdictCode(verdictRaw);
         p.verdictMessageId = messageId;
         p.verdict = verdict;

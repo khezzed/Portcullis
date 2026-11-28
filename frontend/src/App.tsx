@@ -17,8 +17,14 @@ import {
   X,
 } from 'lucide-react';
 import { INITIAL_DEPLOYMENT } from './data/snapshot';
-import { PORTCULLIS_VAULT_ABI, fetchLiveEvmState, shortHex } from './lib/contracts';
-import type { PetitionRecord, VaultRecord } from './types';
+import {
+  PORTCULLIS_VAULT_ABI,
+  fetchLiveEvmState,
+  fetchLiveStudioNetState,
+  isLocalRpcBlockedInBrowser,
+  shortHex,
+} from './lib/contracts';
+import type { PetitionRecord, StudioNetLiveState, VaultRecord } from './types';
 
 declare global {
   interface Window {
@@ -30,15 +36,17 @@ export function App() {
   const [vaults, setVaults] = useState<VaultRecord[]>(INITIAL_DEPLOYMENT.vaults);
   const [petitions, setPetitions] = useState<PetitionRecord[]>(INITIAL_DEPLOYMENT.petitions);
   const [selectedVaultId, setSelectedVaultId] = useState<number>(
-    INITIAL_DEPLOYMENT.vaults[0]?.id ?? 1
+    INITIAL_DEPLOYMENT.vaults[1]?.id ?? INITIAL_DEPLOYMENT.vaults[0]?.id ?? 1
   );
   const [syncing, setSyncing] = useState(false);
+  const [evmLive, setEvmLive] = useState(false);
+  const [studioLive, setStudioLive] = useState<StudioNetLiveState | null>(null);
   const [walletAddr, setWalletAddr] = useState<string | null>(null);
   const [claimableEth, setClaimableEth] = useState<string>('0');
   const [userDepositEth, setUserDepositEth] = useState<string>('0');
 
-  const [depositInput, setDepositInput] = useState('0.002');
-  const [withdrawInput, setWithdrawInput] = useState('0.001');
+  const [depositInput, setDepositInput] = useState('0.0005');
+  const [withdrawInput, setWithdrawInput] = useState('0.0001');
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -72,30 +80,94 @@ export function App() {
   const syncChains = useCallback(async () => {
     setSyncing(true);
     try {
-      const live = await fetchLiveEvmState(
-        INITIAL_DEPLOYMENT.evmRpcUrl,
-        INITIAL_DEPLOYMENT.contracts.portcullisVault
+      const [liveStudio, liveEvm] = await Promise.all([
+        fetchLiveStudioNetState(
+          INITIAL_DEPLOYMENT.genlayerRpcUrl,
+          INITIAL_DEPLOYMENT.contracts.portcullisOracle,
+          INITIAL_DEPLOYMENT.contracts.genlayerOutbox
+        ),
+        fetchLiveEvmState(
+          INITIAL_DEPLOYMENT.evmRpcUrl,
+          INITIAL_DEPLOYMENT.evmChainId,
+          INITIAL_DEPLOYMENT.contracts.portcullisVault
+        ),
+      ]);
+
+      if (liveStudio) {
+        setStudioLive(liveStudio);
+      }
+
+      const txLinkByPetitionId = new Map(
+        INITIAL_DEPLOYMENT.petitions.map((p) => [
+          p.id,
+          {
+            evmTxHash: p.evmTxHash,
+            glInboxTxHash: p.glInboxTxHash,
+            glTxHash: p.glTxHash,
+            glOutboxChildTxHash: p.glOutboxChildTxHash,
+            deliveryTxHash: p.deliveryTxHash,
+          },
+        ])
       );
-      if (live && live.vaults.length > 0) {
-        setVaults(live.vaults);
-        setPetitions(live.petitions);
-      }
-      if (walletAddr && activeVault && INITIAL_DEPLOYMENT.contracts.portcullisVault !== ethers.ZeroAddress) {
-        const provider = new ethers.JsonRpcProvider(INITIAL_DEPLOYMENT.evmRpcUrl);
-        const c = new ethers.Contract(
-          INITIAL_DEPLOYMENT.contracts.portcullisVault,
-          PORTCULLIS_VAULT_ABI,
-          provider
+
+      if (liveEvm && liveEvm.vaults.length > 0) {
+        setEvmLive(true);
+        setVaults(liveEvm.vaults);
+        setPetitions(
+          liveEvm.petitions.map((p) => {
+            const links = txLinkByPetitionId.get(p.id);
+            const glRec = liveStudio?.petitionsById[p.id];
+            return {
+              ...p,
+              ...links,
+              quote: p.quote || glRec?.verbatimQuote || '',
+            };
+          })
         );
-        const [cb, ud] = await Promise.all([
-          c.claimableBalances(walletAddr),
-          c.userDeposits(activeVault.id, walletAddr),
-        ]);
-        setClaimableEth(ethers.formatEther(cb));
-        setUserDepositEth(ethers.formatEther(ud));
+      } else {
+        setEvmLive(false);
+        if (liveStudio) {
+          setPetitions((prev) =>
+            prev.map((p) => {
+              const glRec = liveStudio.petitionsById[p.id];
+              if (!glRec) return p;
+              return {
+                ...p,
+                quote: p.quote || glRec.verbatimQuote || '',
+              };
+            })
+          );
+        }
       }
-    } catch (e: any) {
-      setNotice({ tone: 'err', text: `Chain sync warning: ${e?.message || String(e)}` });
+
+      if (
+        walletAddr &&
+        activeVault &&
+        liveEvm &&
+        !isLocalRpcBlockedInBrowser(INITIAL_DEPLOYMENT.evmRpcUrl) &&
+        INITIAL_DEPLOYMENT.contracts.portcullisVault !== ethers.ZeroAddress
+      ) {
+        const staticNet = ethers.Network.from(INITIAL_DEPLOYMENT.evmChainId);
+        const provider = new ethers.JsonRpcProvider(INITIAL_DEPLOYMENT.evmRpcUrl, staticNet, {
+          staticNetwork: staticNet,
+          cacheTimeout: -1,
+        });
+        try {
+          const c = new ethers.Contract(
+            INITIAL_DEPLOYMENT.contracts.portcullisVault,
+            PORTCULLIS_VAULT_ABI,
+            provider
+          );
+          const [cb, ud] = await Promise.all([
+            c.claimableBalances(walletAddr),
+            c.userDeposits(activeVault.id, walletAddr),
+          ]);
+          setClaimableEth(ethers.formatEther(cb));
+          setUserDepositEth(ethers.formatEther(ud));
+        } finally {
+          provider.destroy();
+        }
+      }
     } finally {
       setSyncing(false);
     }
@@ -168,6 +240,12 @@ export function App() {
     () => vaults.filter((v) => v.status === 'PAUSED_INCIDENT').length,
     [vaults]
   );
+  const bridgedVerdictsCount = useMemo(
+    () =>
+      studioLive?.outboxMessageCount ??
+      petitions.filter((p) => p.status === 'RESOLVED_POSITIVE' || p.status === 'RESOLVED_NEGATIVE').length,
+    [studioLive, petitions]
+  );
 
   return (
     <div className="app-shell">
@@ -184,10 +262,12 @@ export function App() {
 
         <div className="topbar-actions">
           <span className="chain-pill">
-            <span className="dot" /> {INITIAL_DEPLOYMENT.evmNetwork} ({INITIAL_DEPLOYMENT.evmChainId})
+            <span className={`dot ${evmLive ? '' : 'muted-dot'}`} />
+            {INITIAL_DEPLOYMENT.evmNetwork} ({INITIAL_DEPLOYMENT.evmChainId}) · {evmLive ? 'Live' : 'Proof Snapshot'}
           </span>
           <span className="chain-pill">
-            <span className="dot amber" /> GenLayer StudioNet (61999)
+            <span className={`dot ${studioLive?.reachable ? '' : 'amber'}`} />
+            GenLayer StudioNet (61999) · {studioLive?.reachable ? `Live (${studioLive.outboxMessageCount} verdicts)` : 'Connecting'}
           </span>
           <button className="btn" onClick={syncChains} disabled={syncing}>
             <RefreshCw size={15} /> {syncing ? 'Syncing…' : 'Sync'}
@@ -209,7 +289,7 @@ export function App() {
           <div className="kpi-value">{totalTvl.toFixed(4)} ETH</div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Armed Vaults</div>
+          <div className="kpi-label">Armed / Recovered Vaults</div>
           <div className="kpi-value" style={{ color: 'var(--emerald)' }}>
             {armedCount}
           </div>
@@ -221,8 +301,8 @@ export function App() {
           </div>
         </div>
         <div className="kpi-card">
-          <div className="kpi-label">Cross-Chain Verdicts Bridged</div>
-          <div className="kpi-value">{petitions.filter((p) => p.status !== 'PENDING').length}</div>
+          <div className="kpi-label">Finalized StudioNet Verdicts</div>
+          <div className="kpi-value">{bridgedVerdictsCount}</div>
         </div>
       </section>
 
@@ -285,7 +365,8 @@ export function App() {
                     <ShieldAlert size={18} /> EVM Withdrawals Frozen by GenLayer Consensus Verdict
                   </div>
                   <div className="muted" style={{ color: '#fecaca' }}>
-                    `PortcullisVault.withdraw()` deterministically reverts with `VaultPausedByGenLayerVerdict` until a patched release is verified across the bridge.
+                    <code>PortcullisVault.withdraw()</code> deterministically reverts with{' '}
+                    <code>VaultPausedByGenLayerVerdict</code> until a patched release is verified across the bridge.
                   </div>
                   {activeVault.lastVerdictQuote && (
                     <div className="quote-box">“{activeVault.lastVerdictQuote}”</div>
@@ -301,13 +382,23 @@ export function App() {
                   <div className="muted mono" style={{ fontSize: '0.76rem', marginBottom: 12 }}>
                     Vault TVL: {activeVault.totalDepositedEth} ETH · Your Balance: {userDepositEth} ETH
                   </div>
-                  <div className="field">
-                    <label>Amount (ETH)</label>
-                    <input
-                      className="input"
-                      value={depositInput}
-                      onChange={(e) => setDepositInput(e.target.value)}
-                    />
+                  <div className="split-fields">
+                    <div className="field">
+                      <label>Deposit (ETH)</label>
+                      <input
+                        className="input"
+                        value={depositInput}
+                        onChange={(e) => setDepositInput(e.target.value)}
+                      />
+                    </div>
+                    <div className="field">
+                      <label>Withdraw (ETH)</label>
+                      <input
+                        className="input"
+                        value={withdrawInput}
+                        onChange={(e) => setWithdrawInput(e.target.value)}
+                      />
+                    </div>
                   </div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button
@@ -401,7 +492,11 @@ export function App() {
               </div>
 
               {activePetitions.map((p) => {
-                const resolved = p.status !== 'PENDING';
+                const expired = p.status === 'EXPIRED';
+                const bridgedResolved = p.status === 'RESOLVED_POSITIVE' || p.status === 'RESOLVED_NEGATIVE';
+                const glRecord = studioLive?.petitionsById[p.id];
+                const glExplorer = INITIAL_DEPLOYMENT.genlayerExplorer;
+                const evmExplorer = INITIAL_DEPLOYMENT.evmExplorer;
                 return (
                   <div key={p.id} className="petition-card">
                     <div className="petition-head">
@@ -419,6 +514,8 @@ export function App() {
                             ? 'status-ARMED'
                             : p.status === 'RESOLVED_NEGATIVE'
                             ? 'status-PAUSED_INCIDENT'
+                            : p.status === 'EXPIRED'
+                            ? 'status-REJECTED_RULE'
                             : 'status-VETTING'
                         }`}
                       >
@@ -441,22 +538,53 @@ export function App() {
                       <div className="hop-node done">
                         <div className="hop-step">HOP 1 · EVM</div>
                         <div className="hop-name">EvmOutbox</div>
+                        {p.evmTxHash && evmExplorer ? (
+                          <a className="hop-link" href={`${evmExplorer}/tx/${p.evmTxHash}`} target="_blank" rel="noreferrer">
+                            {shortHex(p.evmTxHash, 4, 4)}
+                          </a>
+                        ) : p.evmTxHash ? (
+                          <span className="hop-hash">{shortHex(p.evmTxHash, 4, 4)}</span>
+                        ) : null}
                       </div>
                       <div className="hop-node done">
                         <div className="hop-step">HOP 2 · HUB</div>
                         <div className="hop-name">HubInbox</div>
+                        {p.glInboxTxHash && (
+                          <a className="hop-link" href={`${glExplorer}/transactions/${p.glInboxTxHash}`} target="_blank" rel="noreferrer">
+                            GL {shortHex(p.glInboxTxHash, 4, 4)}
+                          </a>
+                        )}
                       </div>
-                      <div className={`hop-node ${resolved ? 'done' : ''}`}>
+                      <div className={`hop-node ${expired ? 'expired' : bridgedResolved ? 'done' : ''}`}>
                         <div className="hop-step">HOP 3 · GENLAYER</div>
-                        <div className="hop-name">Oracle + Appeal</div>
+                        <div className="hop-name">{expired ? 'Timed Out' : 'Oracle + Appeal'}</div>
+                        {p.glTxHash ? (
+                          <a className="hop-link" href={`${glExplorer}/transactions/${p.glTxHash}`} target="_blank" rel="noreferrer">
+                            {shortHex(p.glTxHash, 4, 4)} ↗
+                          </a>
+                        ) : glRecord ? (
+                          <span className="hop-hash">{glRecord.verdictLabel}</span>
+                        ) : null}
                       </div>
-                      <div className={`hop-node ${resolved ? 'done' : ''}`}>
+                      <div className={`hop-node ${expired ? 'expired' : bridgedResolved ? 'done' : ''}`}>
                         <div className="hop-step">HOP 4 · FINALIZED</div>
-                        <div className="hop-name">GL Outbox</div>
+                        <div className="hop-name">{expired ? 'Not Emitted' : 'GL Outbox'}</div>
+                        {p.glOutboxChildTxHash && (
+                          <a className="hop-link" href={`${glExplorer}/transactions/${p.glOutboxChildTxHash}`} target="_blank" rel="noreferrer">
+                            {shortHex(p.glOutboxChildTxHash, 4, 4)} ↗
+                          </a>
+                        )}
                       </div>
-                      <div className={`hop-node ${resolved ? 'done' : ''}`}>
+                      <div className={`hop-node ${expired ? 'expired' : bridgedResolved ? 'done' : ''}`}>
                         <div className="hop-step">HOP 5 · EVM</div>
-                        <div className="hop-name">Vault Gate</div>
+                        <div className="hop-name">{expired ? 'Bond Refunded' : 'Vault Gate'}</div>
+                        {p.deliveryTxHash && evmExplorer ? (
+                          <a className="hop-link" href={`${evmExplorer}/tx/${p.deliveryTxHash}`} target="_blank" rel="noreferrer">
+                            {shortHex(p.deliveryTxHash, 4, 4)}
+                          </a>
+                        ) : p.deliveryTxHash ? (
+                          <span className="hop-hash">{shortHex(p.deliveryTxHash, 4, 4)}</span>
+                        ) : null}
                       </div>
                     </div>
                   </div>
@@ -600,9 +728,16 @@ export function App() {
             <div className="mono" style={{ fontSize: '0.76rem', display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div>
                 <strong>PortcullisVault ({INITIAL_DEPLOYMENT.evmNetwork}):</strong>{' '}
-                <a href={`${INITIAL_DEPLOYMENT.evmExplorer}/address/${INITIAL_DEPLOYMENT.contracts.portcullisVault}`} target="_blank" rel="noreferrer">
-                  {INITIAL_DEPLOYMENT.contracts.portcullisVault}
-                </a>
+                {INITIAL_DEPLOYMENT.evmExplorer ? (
+                  <a href={`${INITIAL_DEPLOYMENT.evmExplorer}/address/${INITIAL_DEPLOYMENT.contracts.portcullisVault}`} target="_blank" rel="noreferrer">
+                    {INITIAL_DEPLOYMENT.contracts.portcullisVault}
+                  </a>
+                ) : (
+                  <span>{INITIAL_DEPLOYMENT.contracts.portcullisVault}</span>
+                )}
+              </div>
+              <div>
+                <strong>EvmChainOutbox:</strong> {INITIAL_DEPLOYMENT.contracts.evmChainOutbox}
               </div>
               <div>
                 <strong>HubInboundInbox:</strong> {INITIAL_DEPLOYMENT.contracts.hubInboundInbox}
@@ -610,21 +745,36 @@ export function App() {
               <div>
                 <strong>HubOutboundRouter:</strong> {INITIAL_DEPLOYMENT.contracts.hubOutboundRouter}
               </div>
+              <hr style={{ border: 'none', borderTop: '1px solid var(--border-hairline)' }} />
               <div>
                 <strong>PortcullisOracle (StudioNet):</strong>{' '}
                 <a href={`${INITIAL_DEPLOYMENT.genlayerExplorer}/address/${INITIAL_DEPLOYMENT.contracts.portcullisOracle}`} target="_blank" rel="noreferrer">
                   {INITIAL_DEPLOYMENT.contracts.portcullisOracle}
                 </a>
+                {studioLive?.configLocked ? ' · Config Locked' : ''}
               </div>
               <div>
-                <strong>GenLayerInbox:</strong> {INITIAL_DEPLOYMENT.contracts.genlayerInbox}
+                <strong>GenLayerInbox (StudioNet):</strong>{' '}
+                <a href={`${INITIAL_DEPLOYMENT.genlayerExplorer}/address/${INITIAL_DEPLOYMENT.contracts.genlayerInbox}`} target="_blank" rel="noreferrer">
+                  {INITIAL_DEPLOYMENT.contracts.genlayerInbox}
+                </a>
               </div>
               <div>
-                <strong>GenLayerOutbox:</strong> {INITIAL_DEPLOYMENT.contracts.genlayerOutbox}
+                <strong>GenLayerOutbox (StudioNet):</strong>{' '}
+                <a href={`${INITIAL_DEPLOYMENT.genlayerExplorer}/address/${INITIAL_DEPLOYMENT.contracts.genlayerOutbox}`} target="_blank" rel="noreferrer">
+                  {INITIAL_DEPLOYMENT.contracts.genlayerOutbox}
+                </a>
+              </div>
+              <div>
+                <strong>EvidenceProbe (StudioNet):</strong>{' '}
+                <a href={`${INITIAL_DEPLOYMENT.genlayerExplorer}/address/${INITIAL_DEPLOYMENT.contracts.evidenceProbe}`} target="_blank" rel="noreferrer">
+                  {INITIAL_DEPLOYMENT.contracts.evidenceProbe}
+                </a>
               </div>
               <div className="muted">
-                Full finalized transaction manifest and source-hash parity checks are published in{' '}
-                <code>deploy/proof.json</code> and verifiable via <code>npm run verify:proof</code>.
+                Live StudioNet reads query <code>https://studio.genlayer.com/api</code> directly. Full finalized
+                transaction manifest and 4/4 source-hash parity checks are published in <code>deploy/proof.json</code>{' '}
+                and verifiable via <code>npm run verify:proof</code>.
               </div>
             </div>
           </div>

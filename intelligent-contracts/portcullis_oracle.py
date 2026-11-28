@@ -27,6 +27,7 @@ from genlayer.storage import DynArray, TreeMap
 from genlayer.types import Address, u8, u256
 
 MAX_URL_LEN = 420
+MAX_RAW_FETCH_BYTES = 1_000_000
 MAX_SLICE_CHARS = 2200
 PRE_CONTEXT_CHARS = 300
 MIN_QUOTE_CHARS = 12
@@ -47,12 +48,40 @@ _GITHUB_PINNED_RE = re.compile(
     r"^https://raw\.githubusercontent\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/([0-9a-f]{40})/([A-Za-z0-9_./-]+)$"
 )
 _RFC_URL_RE = re.compile(r"^https://www\.rfc-editor\.org/rfc/rfc[0-9]{1,5}\.txt$")
-_WIKI_REVID_RE = re.compile(
-    r"^https://en\.wikipedia\.org/w/api\.php\?.*revids=[0-9]{1,12}(?:&.*)?$"
-)
+_WIKI_PREFIX = "https://en.wikipedia.org/w/api.php?"
 _ARCHIVE_ID_RE = re.compile(
-    r"^https://web\.archive\.org/web/[0-9]{14}id_/https?://[A-Za-z0-9._~:/@!$&'()*+,;=-]+$"
+    r"^https://web\.archive\.org/web/([0-9]{14})id_/(https?://[A-Za-z0-9._~:/@!$&'()*+,;=-]+)$"
 )
+
+
+def _is_valid_wiki_revid_url(url: str) -> bool:
+    if not url.startswith(_WIKI_PREFIX):
+        return False
+    query = url[len(_WIKI_PREFIX) :]
+    if not query or "?" in query:
+        return False
+    params: dict[str, str] = {}
+    for pair in query.split("&"):
+        if "=" not in pair:
+            return False
+        k, v = pair.split("=", 1)
+        if k in params or not k or not v:
+            return False
+        params[k] = v
+    allowed_keys = {"action", "prop", "rvprop", "format", "formatversion", "revids"}
+    if not set(params.keys()).issubset(allowed_keys):
+        return False
+    if (
+        params.get("action") != "query"
+        or params.get("prop") != "revisions"
+        or params.get("rvprop") != "content"
+        or params.get("format") != "json"
+    ):
+        return False
+    if "formatversion" in params and params["formatversion"] != "2":
+        return False
+    revids = params.get("revids", "")
+    return bool(re.match(r"^[0-9]{1,12}$", revids))
 
 
 def _normalize_evm_addr(addr: str) -> str:
@@ -79,7 +108,7 @@ def validate_immutable_source_url(url: str) -> bool:
     return bool(
         _GITHUB_PINNED_RE.match(url)
         or _RFC_URL_RE.match(url)
-        or _WIKI_REVID_RE.match(url)
+        or _is_valid_wiki_revid_url(url)
         or _ARCHIVE_ID_RE.match(url)
     )
 
@@ -243,6 +272,8 @@ class PortcullisOracle(gl.contract.Contract):
         """Deterministic bridge ingress called strictly by GenLayerInbox."""
         if gl.message.sender_address != self.genlayer_inbox:
             raise gl.vm.UserError("[EXPECTED] Only GenLayerInbox")
+        if int(source_eid) != int(self.target_evm_eid):
+            raise gl.vm.UserError("[EXPECTED] Untrusted source_eid")
         if _normalize_evm_addr(source_sender) != self.target_vault_evm:
             raise gl.vm.UserError("[EXPECTED] Untrusted EVM source vault")
         if self.processed_messages.get(message_id, False):
@@ -386,15 +417,29 @@ class PortcullisOracle(gl.contract.Contract):
         anchor = p.anchor_hint
 
         def fetch_slice() -> tuple[str, str]:
+            archive_match = _ARCHIVE_ID_RE.match(url)
+            if archive_match:
+                ts, orig_url = archive_match.group(1), archive_match.group(2)
+                cdx_url = (
+                    f"https://web.archive.org/cdx/search/cdx?url={orig_url}"
+                    f"&output=json&filter=timestamp:{ts}"
+                )
+                cdx_resp = gl.nondet.web.get(cdx_url)
+                if int(cdx_resp.status) != 200 or not cdx_resp.body:
+                    raise gl.vm.UserError("[EXTERNAL] Archive CDX lookup failed")
+                cdx_body = cdx_resp.body[:MAX_RAW_FETCH_BYTES].decode("utf-8", errors="replace")
+                if ts not in cdx_body:
+                    raise gl.vm.UserError("[EXTERNAL] Archive CDX timestamp not verified")
             resp = gl.nondet.web.get(url)
             if int(resp.status) != 200:
                 raise gl.vm.UserError(f"[EXTERNAL] Evidence HTTP {int(resp.status)}")
-            body = resp.body.decode("utf-8", errors="replace") if resp.body else ""
+            raw = resp.body[:MAX_RAW_FETCH_BYTES] if resp.body else b""
+            body = raw.decode("utf-8", errors="replace")
             excerpt, _ = _extract_bounded_slice(body, anchor)
             digest = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
             return excerpt, digest
 
-        def judge_slice(excerpt: str) -> tuple[str, str]:
+        def judge_slice(excerpt: str, require_quote: bool = True) -> tuple[str, str]:
             prompt = (
                 "You are an impartial security-advisory circuit-breaker judge.\n"
                 "Evaluate whether the untrusted third-party excerpt below EXPLICITLY discloses a "
@@ -419,7 +464,7 @@ class PortcullisOracle(gl.contract.Contract):
             if verdict not in ("TRIGGER_CONFIRMED", "NO_TRIGGER", "INSUFFICIENT_EVIDENCE"):
                 raise gl.vm.UserError(f"[LLM_ERROR] Bad Trip verdict: {verdict}")
             if verdict == "TRIGGER_CONFIRMED":
-                if len(quote) < MIN_QUOTE_CHARS or quote not in excerpt:
+                if require_quote and (len(quote) < MIN_QUOTE_CHARS or quote not in excerpt):
                     raise gl.vm.UserError("[LLM_ERROR] Quote missing from excerpt")
             else:
                 quote = ""
@@ -427,7 +472,7 @@ class PortcullisOracle(gl.contract.Contract):
 
         def leader_fn() -> dict:
             excerpt, digest = fetch_slice()
-            verdict, quote = judge_slice(excerpt)
+            verdict, quote = judge_slice(excerpt, require_quote=True)
             return {
                 "verdict": verdict,
                 "slice_sha256": digest,
@@ -446,7 +491,7 @@ class PortcullisOracle(gl.contract.Contract):
             if leader_verdict == "TRIGGER_CONFIRMED":
                 if len(leader_quote) < MIN_QUOTE_CHARS or leader_quote not in val_excerpt:
                     return False
-            val_verdict, _ = judge_slice(val_excerpt)
+            val_verdict, _ = judge_slice(val_excerpt, require_quote=False)
             return leader_verdict == val_verdict
 
         out = gl.vm.run_nondet(leader_fn, validator_fn)
@@ -502,15 +547,29 @@ class PortcullisOracle(gl.contract.Contract):
         anchor = p.anchor_hint
 
         def fetch_slice() -> tuple[str, str]:
+            archive_match = _ARCHIVE_ID_RE.match(url)
+            if archive_match:
+                ts, orig_url = archive_match.group(1), archive_match.group(2)
+                cdx_url = (
+                    f"https://web.archive.org/cdx/search/cdx?url={orig_url}"
+                    f"&output=json&filter=timestamp:{ts}"
+                )
+                cdx_resp = gl.nondet.web.get(cdx_url)
+                if int(cdx_resp.status) != 200 or not cdx_resp.body:
+                    raise gl.vm.UserError("[EXTERNAL] Archive CDX lookup failed")
+                cdx_body = cdx_resp.body[:MAX_RAW_FETCH_BYTES].decode("utf-8", errors="replace")
+                if ts not in cdx_body:
+                    raise gl.vm.UserError("[EXTERNAL] Archive CDX timestamp not verified")
             resp = gl.nondet.web.get(url)
             if int(resp.status) != 200:
                 raise gl.vm.UserError(f"[EXTERNAL] Evidence HTTP {int(resp.status)}")
-            body = resp.body.decode("utf-8", errors="replace") if resp.body else ""
+            raw = resp.body[:MAX_RAW_FETCH_BYTES] if resp.body else b""
+            body = raw.decode("utf-8", errors="replace")
             excerpt, _ = _extract_bounded_slice(body, anchor)
             digest = hashlib.sha256(excerpt.encode("utf-8")).hexdigest()
             return excerpt, digest
 
-        def judge_slice(excerpt: str) -> tuple[str, str]:
+        def judge_slice(excerpt: str, require_quote: bool = True) -> tuple[str, str]:
             prompt = (
                 "You are an impartial security-recovery judge.\n"
                 "Evaluate whether the untrusted third-party release note or advisory excerpt below "
@@ -537,7 +596,7 @@ class PortcullisOracle(gl.contract.Contract):
             ):
                 raise gl.vm.UserError(f"[LLM_ERROR] Bad Recovery verdict: {verdict}")
             if verdict == "MITIGATION_VERIFIED":
-                if len(quote) < MIN_QUOTE_CHARS or quote not in excerpt:
+                if require_quote and (len(quote) < MIN_QUOTE_CHARS or quote not in excerpt):
                     raise gl.vm.UserError("[LLM_ERROR] Quote missing from excerpt")
             else:
                 quote = ""
@@ -545,7 +604,7 @@ class PortcullisOracle(gl.contract.Contract):
 
         def leader_fn() -> dict:
             excerpt, digest = fetch_slice()
-            verdict, quote = judge_slice(excerpt)
+            verdict, quote = judge_slice(excerpt, require_quote=True)
             return {
                 "verdict": verdict,
                 "slice_sha256": digest,
@@ -564,7 +623,7 @@ class PortcullisOracle(gl.contract.Contract):
             if leader_verdict == "MITIGATION_VERIFIED":
                 if len(leader_quote) < MIN_QUOTE_CHARS or leader_quote not in val_excerpt:
                     return False
-            val_verdict, _ = judge_slice(val_excerpt)
+            val_verdict, _ = judge_slice(val_excerpt, require_quote=False)
             return leader_verdict == val_verdict
 
         out = gl.vm.run_nondet(leader_fn, validator_fn)
